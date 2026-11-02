@@ -296,7 +296,7 @@ int SAN_elecphysio::update_Na_and_K_currents(double t, double ATP_ave, double AD
 	//    INaK - Na-K pump current ***********************************************
 	double fATP_nak = ATP_ave / (ATP_ave + (k1ATPnak) * (1.0 + ADP_ave / kiADPnak)) ;
 	inak = (par_SA[15 - 1] * inakmax * ((pow(ko, 1.2)) / (pow(kmkp, 1.2) + pow(ko, 1.2))) * (pow(nai, 1.3) / (pow(kmnap, 1.3) + pow(nai, 1.3))) / (1.0 + exp(-(v - ena + 120.0) / 30.0))) * fATP_nak;
-	j_nak_ATP = (inak / (F * vi)) * 1000 ; // uM/ms
+	j_nak_ATP = (inak / (F * vi)) * 1000  ; //uM/ms
 
 	//     Jrel = par_SA(17)*ks*open*(caup - casub);
 	//     Fcq_dot = kfCQ*caup*(1.0-Fcq)-kbCQ*Fcq; // SRcomp
@@ -358,7 +358,6 @@ int SAN_elecphysio::update_Na_K_concentration(double t) {
 
 	double nai_tot = ihna + ina_ttxr + ina_ttxs + 3.0 * inak + 3.0 * inaca + ist + ibna;
 	double nai_dot = (-nai_tot) / (F * vi);
-
 	double ki_tot = ihk + iks + ikr + ik1 + ibk + ikATP - 2.0 * inak + isus + ito;
 	double ki_dot = (-ki_tot) / (F * vi);
 

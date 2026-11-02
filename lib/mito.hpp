@@ -45,9 +45,11 @@ public:
     //ATP constants - Song supplement 4.1 
     double TAN = 7000 ; //Total nucleotide content
     double ADP_buffer_rate = 0.025; //Proportion of free cyto ADP 
-    double k_ATPconsum = 0.01 ; 
+    double k_ATPconsum = 0.01 ; //Original from Song
+    //double k_ATPconsum = 0.2; 
     double k_dpspconsum = 200 ; 
-    double k_ATPase = 0.16 ; 
+    //double k_ATPase = 0.16 ; 
+    double k_ATPase = 38 ; 
     double kd_deltam = 150;
     double kd_psn = 0.02 ; 
     double kd_psp = 0.5 ; 
@@ -73,8 +75,7 @@ public:
     //Compute MCU Flux 
     std::pair<double, double>update_MCU(double ca_space, double mito_psi, double mito_ca) const{
     double ECa_m = RTzF * log(ca_space/mito_ca) ;
-    //double iMCU = (gMCU_max / (1 + (Km_uni/ca_space))) *  (mito_psi - ECa_m);
-    double iMCU = (gMCU_max / (1 + (Km_uni/ca_space))) *  (mito_psi + ECa_m); //matching Song's code, sign flip for psi + ECa_m intead of psi - ECa_m
+    double iMCU = (gMCU_max / (1 + (Km_uni/ca_space))) *  (mito_psi + ECa_m); 
     double J_uni = po_mito * N_mcu * (iMCU/zFvmyo); // Original
     return {iMCU, J_uni} ;
     }

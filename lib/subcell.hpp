@@ -242,7 +242,7 @@ public:
   //  double *ci,*cs,*cp,*cjsr,*cnsr,*cati,*cats;
   double *ci, *cs, *cp, *cjsr, *cnsr, *cati;
   double *cscp1, *cscp2, *Itr;
-  //SV arrays for mito and ATP 
+  //SV arrays for mito and ATP ss
   double *ca_mito, *psi_mito ; 
   double *mito_Jflux_cp, *mito_NCXflux_ci ;
   double *ATP_cyto, *ADP_free, *J_ATP_D, *ATP_prod_rate;

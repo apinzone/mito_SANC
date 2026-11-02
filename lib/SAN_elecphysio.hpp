@@ -104,8 +104,6 @@ public:
 	double Jrel, Jup, Jtr;
 	double j_nak_ATP ;
 
-
-
 	// %% Model Parameters - Kharche et al model
 
 	double constexpr static R = 8.314472; //  [J/mol*K]

@@ -1338,28 +1338,32 @@ void CSubcell::pace(double v, double nai)
   compute_J_ATP_D() ; //Compute Diffusion term for ATP
   //Finish integrating ATP with clamp option
   double sum_serca_ATP = 0, sum_pmca_ATP = 0, sum_nak_ATP = 0, sum_basal_ATP = 0;
-  for (int id = 0; id < n; ++ id) {
+  const double ATP_floor = 1.0;   // tuning only
+  for (int id = 0; id < n; ++id) {
+    double ADP_local   = mito.ADP_buffer_rate * (mito.TAN - ATP_cyto[id]);
+    double jpca_ATP    = jpca_array[id] * (vs/vi);
+    double j_nak_local = jnak_ATP * (n / (double)n_tubule) * tubule_flag[id];
+
+    std::array<double,5> consumption_array = mito.update_ATP_consumption(ATP_cyto[id], ADP_local, j_serca[id], jpca_ATP, j_nak_local);
+    double VATP_consum = consumption_array[4];   //total consumption from mito function
+    sum_basal_ATP += consumption_array[0];
+    sum_serca_ATP += consumption_array[1];
+    sum_pmca_ATP  += consumption_array[2];
+    sum_nak_ATP   += consumption_array[3];
+
     if (ATP_clamp_on) {
-      ATP_cyto[id] = ATP_clamp ;
+      ATP_cyto[id] = ATP_clamp;
     } else {
-      double ADP_local = mito.ADP_buffer_rate * (mito.TAN - ATP_cyto[id]) ;
-      double jpca_ATP = jpca_array[id] * (vs/vi) ; 
-      double j_nak_local = jnak_ATP * (n / (double)n_tubule) * tubule_flag[id];
-      std::array<double,5> frac_consum = mito.update_ATP_consumption(ATP_cyto[id], ADP_local, j_serca[id], jpca_ATP, j_nak_local) ;
-      double VATP_consum = frac_consum[4] ; //total consumption from mito function
-      sum_basal_ATP += frac_consum[0];
-      sum_serca_ATP += frac_consum[1];
-      sum_pmca_ATP  += frac_consum[2];
-      sum_nak_ATP   += frac_consum[3];
-    
       ATP_cyto[id] += dt * (J_ATP_D[id] + ATP_prod_rate[id] - VATP_consum);
-      if (id == CRU_producer_status[0]) {
-        trace_consum0 = VATP_consum;
-        trace_diff0   = J_ATP_D[id];
-      }
+      if (ATP_cyto[id] < ATP_floor) ATP_cyto[id] = ATP_floor;
+    }
+
+    if (id == CRU_producer_status[0]) {
+      trace_consum0 = VATP_consum;
+      trace_diff0   = J_ATP_D[id];
     }
   }
-  
+
   double sum_ATP_all = 0, sum_ATP_nonprod = 0, sum_ATP_prod_ok = 0, sum_ATP_prod_imp = 0;
   int n_nonprod = 0, n_prod_ok = 0, n_prod_imp = 0;
   for (int id = 0; id < n; ++id) {

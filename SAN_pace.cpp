@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
 
 	//Clamp ATP for whole simulation
 	sc.ATP_clamp_on = false; 
-	sc.ATP_clamp = 20; 
+	sc.ATP_clamp = 5000; 
 	//Consistently impair ATP production by scaling factor for every producer CRU 
 	sc.ATP_impair_on = false ;
 	sc.ATP_impair_scale = 0.2 ; 
@@ -250,7 +250,10 @@ int main(int argc, char *argv[])
 			return 1;
 		}
 	}
-
+	const double nak_vol_scale = SAN_elecphysio::vi / (sc.n * sc. vi * 1e-3); //scale volume for nak on per CRU basis to um^3
+	std::cout << "Na/K ATP volume scale = " << nak_vol_scale
+			  << " (elecphysio vi " << SAN_elecphysio::vi << " pL / subcell cytosol "
+			  << sc.n * sc.vi * 1e-3 << "pL" << std::end1 ; 
 	//Integration loop
 	for (int tn = 0; tn < Tn; tn++)
 	{
@@ -303,8 +306,8 @@ int main(int argc, char *argv[])
 
 		// operator splitting pt 2
 
-		Cell.icat = sc.ICaT_tot * 0.025;
-
+		Cell.icat = sc.ICaT_tot * 0.025; 
+		sc.jnak_ATP = Cell.j_nak_ATP * nak_vol_scale ; //scaling volume in agreement with CRU compartment size after convering flux to current in elecphysio
 		// Cell.update(t+dt/2.0);
 		Cell.update_Na_and_K_currents(t, sc.avg_ATP, sc.avg_ADP);
 		sc.jnak_ATP = Cell.j_nak_ATP ; //update ATP consumption for nak and pass to subcell where it is distributed across peripheral CRUs 
