@@ -189,6 +189,7 @@ public:
   double avg_ATP;
   double avg_ADP;
   bool ATP_clamp_on;
+  bool ATP_dependence_on;
   double ATP_clamp;
   bool ATP_impair_on ; //Toggle switch for ATP impair status 
   double ATP_impair_scale; //Clamp boolean statement below since each prod CRU will have a value 
@@ -245,7 +246,7 @@ public:
   //SV arrays for mito and ATP ss
   double *ca_mito, *psi_mito ; 
   double *mito_Jflux_cp, *mito_NCXflux_ci ;
-  double *ATP_cyto, *ADP_free, *J_ATP_D, *ATP_prod_rate;
+  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate;
   bool *ATP_impair ; 
 #ifdef ___DETERMINISTIC
   double *c1, *c2, *i1ca, *i1ba, *i2ca, *i2ba, *fryr1, *fryr2, *fryr3;

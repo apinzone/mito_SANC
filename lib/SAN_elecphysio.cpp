@@ -283,7 +283,10 @@ int SAN_elecphysio::update_Na_and_K_currents(double t, double ATP_ave, double AD
 
 	// IKATP - ATP Dependent K+ Current **************************************** Added 25-09-26 by Anthony
 	double gamma_kATP = 0.0236 * pow(ko, 0.24) ;
-	p_kATP = 0.8 / (1.0 + ATP_ave / 100.0 * ATP_ave / 100.0);
+	p_kATP = 0.0 ;
+	if (ATP_dependence_on) {
+		p_kATP = 0.8 / (1.0 + ATP_ave / 100.0 * ATP_ave / 100.0);
+	}
 	ikATP = (n_kATP * gamma_kATP * (y[36] - ek) * p_kATP * iKATP_scale) ;//* 0 ; //Removed capacitance from Song's equation; we divide capacitance later
 
 	//  Isus - Sustained component of 4-AP-sensitive currents ******************
@@ -294,7 +297,10 @@ int SAN_elecphysio::update_Na_and_K_currents(double t, double ATP_ave, double AD
 	ibk = gbk * (v - ek);
 
 	//    INaK - Na-K pump current ***********************************************
-	double fATP_nak = ATP_ave / (ATP_ave + (k1ATPnak) * (1.0 + ADP_ave / kiADPnak)) ;
+	double fATP_nak = 1.0 ; 
+	if (ATP_dependence_on) {
+		double fATP_nak = ATP_ave / (ATP_ave + (k1ATPnak) * (1.0 + ADP_ave / kiADPnak)) ;
+	}
 	inak = (par_SA[15 - 1] * inakmax * ((pow(ko, 1.2)) / (pow(kmkp, 1.2) + pow(ko, 1.2))) * (pow(nai, 1.3) / (pow(kmnap, 1.3) + pow(nai, 1.3))) / (1.0 + exp(-(v - ena + 120.0) / 30.0))) * fATP_nak;
 	j_nak_ATP = (inak / (F * vi)) * 1000  ; //uM/ms
 
@@ -366,7 +372,7 @@ int SAN_elecphysio::update_Na_K_concentration(double t) {
 	// ydot[-1 + 32] = cai_dot * (1 - ((prot_index == 3) | (prot_index == 4))); //*(t<5000);//(t<20000);  // MODIFIED
 	// ydot[-1 + 33] = carel_dot; // MODIFIED
 	// ydot[-1 + 34] = caup_dot; //*(t<55000);  // MODIFIED
-	ydot[-1 + 35] = (1 - Na_clamp) * nai_dot;
+	ydot[-1 + 35] = (1 - Na_clamp) * nai_dot; 
 	ydot[-1 + 36] = 0 * ki_dot;  // K+ clamped. 
 
 

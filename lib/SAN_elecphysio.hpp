@@ -179,6 +179,8 @@ public:
 	double Ttr = 40.0;
 	double n_kATP = 2333 ; //Number of ikATP channels (Song default) 
 	double iKATP_scale = 0.001 ; //Scaled down, difference in build from Song
+	bool ATP_dependence_on ; 
+
 	//  Buffer
 	double ConcTC = 0.031;
 	double kfTC = 88.8;

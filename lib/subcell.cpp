@@ -249,7 +249,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   psi_mito = new double[n_mito] ;
   ca_mito  = new double[n_mito] ;
   ATP_cyto = new double[n] ; 
-  ADP_free = new double [n] ;
+  ADP_cyto = new double [n] ;
   J_ATP_D = new double [n] ;
   ATP_prod_rate = new double [n] ; 
   for (int id = 0; id < nn; ++id)
@@ -271,7 +271,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
    for (int i = 0; i < n; ++i)
   {
     ATP_cyto[i] = 5000; //Song et al.
-    ADP_free[i] = 50; //Song et al. 
+    ADP_cyto[i] = 50; //Song et al. 
   }
  
   avg_ATP = 5000 ; //initialize avg array with IC value
@@ -571,7 +571,7 @@ void CSubcell::delarray(void)
   delete [] psi_mito ;
   delete [] ca_mito ; 
   delete [] ATP_cyto ;
-  delete [] ADP_free ;
+  delete [] ADP_cyto ;
   delete [] J_ATP_D ;
   delete [] ATP_prod_rate ;
   delete [] CRU_producer_status ;
@@ -759,7 +759,7 @@ CSubcell& CSubcell::operator=(const CSubcell& sc)
    for (int id = 0; id < n; ++id)
   {
     ATP_cyto[id] = sc.ATP_cyto[id] ; 
-    ADP_free[id] = sc.ADP_free[id] ;
+    ADP_cyto[id] = sc.ADP_cyto[id] ;
   }
 
  for (int id = 0; id < n_mito; ++id)
@@ -1170,11 +1170,15 @@ void CSubcell::pace(double v, double nai)
   {
     //SERCA Uptake current Iup
     const double H = 1.787;
-    double ADP_local = mito.ADP_buffer_rate * (mito.TAN - ATP_cyto[id]) ; //compute local ADP per CRU
-    double fSERCA_ATP = 1.0 / (1.0 + ADP_local/kiupprime + (1.0 + ADP_local/kiup) * kmupATP/ATP_cyto[id]);
-    double Iup = fSERCA_ATP * SERCA_scale * vup * (pow(ci[id] / kup, H) - pow(cnsr[id] / KNSR, H)) / (1 + pow(ci[id] / kup, H) + pow(cnsr[id] / KNSR, H));
+    double fSERCA_ATP = 1.0 ; 
 
+    if (ATP_dependence_on) {
+      fSERCA_ATP = 1.0 / (1.0 + ADP_cyto[id]/kiupprime + (1.0 + ADP_cyto[id]/kiup) * kmupATP/ATP_cyto[id]);
+    } 
+    double Iup = fSERCA_ATP * SERCA_scale * vup * (pow(ci[id] / kup, H) - pow(cnsr[id] / KNSR, H)) / (1 + pow(ci[id] / kup, H) + pow(cnsr[id] / KNSR, H));
     j_serca[id] = Iup; //  [uM/ms]s
+  
+    
     //Leak current Ileak
     const double KJSR = 500;
     double cjsr2 = cnsr[id] * cnsr[id];

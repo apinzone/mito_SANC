@@ -23,6 +23,7 @@ int main(int argc, char *argv[])
 	int LTCC_gamma = 0;
 	// srand(50);
 	CSubcell sc;
+	SAN_elecphysio Cell;  
 	sc.finemesh = 1;
 	sc.nx = 34; //Original
 	//sc.nx = 36; //Upsize to test different CRU:Mito ratios (Necessary if testing 6,8,12,16, or 24:1)
@@ -38,6 +39,8 @@ int main(int argc, char *argv[])
 	double AP_clamp_CL = 2000.0 ;  //106 (validation), 135, 150, 190, 235, 250, 285, 350 ;
 	//Must  extend simulation time based on CL for AP clamp to match number of beats for a 100 beat simulation with BCL 
 
+	
+
 	//Mito Grid Dimensions - Ratios - 4:1 (1x2x2) ; 6:1 (3x2x1) ; 8:1 (2x2x2) ; 12:1 (3x2x2) : 16:1 (1x4x4) ; 24:1 (6x2x2)
 	sc.nxover_nxmito = 1; 
 	sc.nyover_nymito = 2 ;
@@ -50,11 +53,16 @@ int main(int argc, char *argv[])
 	sc.ATP_impair_on = false ;
 	sc.ATP_impair_scale = 0.2 ; 
 
-	SAN_elecphysio Cell;
+	//Temporarily switch ATP Dependence off 
+	sc.ATP_dependence_on = false ; //Subcell
+	Cell.ATP_dependence_on = false ; // Elecphysio 
+
 	int Tn = 61000.0 / dt;
 	ofstream os("ci.txt");
 	double v = -80; 
 	
+	
+
 #ifdef CAV3_INCX
 	if (argc == 3)
 	{
