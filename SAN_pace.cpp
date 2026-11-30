@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
 	bool Na_clamp = true;
 	//AP clamp with pregenerated waveforms 
 	bool AP_clamp_on = false;  
-	double AP_clamp_CL = 5000.0 ;  //106 (validation), 135, 150, 190, 235, 250, 285, 350 ;
+	double AP_clamp_CL = 2000.0 ;  //106 (validation), 135, 150, 190, 235, 250, 285, 350 ;
 	//Must  extend simulation time based on CL for AP clamp to match number of beats for a 100 beat simulation with BCL 
 
 	//Mito Grid Dimensions - Ratios - 4:1 (1x2x2) ; 6:1 (3x2x1) ; 8:1 (2x2x2) ; 12:1 (3x2x2) : 16:1 (1x4x4) ; 24:1 (6x2x2)
@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
 	sc.ATP_impair_scale = 0.2 ; 
 
 	SAN_elecphysio Cell;
-	int Tn = 60000.0 / dt;
+	int Tn = 61000.0 / dt;
 	ofstream os("ci.txt");
 	double v = -80; 
 	
@@ -253,7 +253,7 @@ int main(int argc, char *argv[])
 	const double nak_vol_scale = SAN_elecphysio::vi / (sc.n * sc. vi * 1e-3); //scale volume for nak on per CRU basis to um^3
 	std::cout << "Na/K ATP volume scale = " << nak_vol_scale
 			  << " (elecphysio vi " << SAN_elecphysio::vi << " pL / subcell cytosol "
-			  << sc.n * sc.vi * 1e-3 << "pL" << std::end1 ; 
+			  << sc.n * sc.vi * 1e-3 << "pL" << std::endl ; 
 	//Integration loop
 	for (int tn = 0; tn < Tn; tn++)
 	{
@@ -310,7 +310,7 @@ int main(int argc, char *argv[])
 		sc.jnak_ATP = Cell.j_nak_ATP * nak_vol_scale ; //scaling volume in agreement with CRU compartment size after convering flux to current in elecphysio
 		// Cell.update(t+dt/2.0);
 		Cell.update_Na_and_K_currents(t, sc.avg_ATP, sc.avg_ADP);
-		sc.jnak_ATP = Cell.j_nak_ATP ; //update ATP consumption for nak and pass to subcell where it is distributed across peripheral CRUs 
+		//sc.jnak_ATP = Cell.j_nak_ATP ; //update ATP consumption for nak and pass to subcell where it is distributed across peripheral CRUs 
 		// Cell.update_Ca_currents(t);
 		// Cell.com_INaCa(t);
 		Cell.ical13 = sc.ica_stan * 0.025;

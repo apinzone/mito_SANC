@@ -8,7 +8,9 @@
 *.a
 *.so
 lib/build/
-SAN_pace            # the compiled binary (the .cpp is tracked)
+
+# the compiled binary (the .cpp is tracked)
+SAN_pace
 
 # Simulation output
 *.txt
