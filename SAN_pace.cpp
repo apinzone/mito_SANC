@@ -39,8 +39,6 @@ int main(int argc, char *argv[])
 	double AP_clamp_CL = 2000.0 ;  //106 (validation), 135, 150, 190, 235, 250, 285, 350 ;
 	//Must  extend simulation time based on CL for AP clamp to match number of beats for a 100 beat simulation with BCL 
 
-	
-
 	//Mito Grid Dimensions - Ratios - 4:1 (1x2x2) ; 6:1 (3x2x1) ; 8:1 (2x2x2) ; 12:1 (3x2x2) : 16:1 (1x4x4) ; 24:1 (6x2x2)
 	sc.nxover_nxmito = 1; 
 	sc.nyover_nymito = 2 ;

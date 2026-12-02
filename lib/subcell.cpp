@@ -246,12 +246,40 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   impair_status_map = new int [n] ; 
   mito_Jflux_cp = new double [n] ;
   mito_NCXflux_ci = new double [n] ;
+
+  //allocate memory for mito states 
   psi_mito = new double[n_mito] ;
   ca_mito  = new double[n_mito] ;
+  Pi_mito = new double[n_mito] ;
+  H_mito = new double[n_mito] ;
+  ADP_mito = new double[n_mito] ;
+  NADH_mito = new double[n_mito] ;
+  ISO = new double[n_mito] ;
+  AKG = new double[n_mito] ;
+  SCOA = new double[n_mito] ;
+  SUCC = new double[n_mito] ;
+  FUM = new double[n_mito] ;
+  MAL = new double[n_mito] ;
+  OAA = new double[n_mito] ;
+  NADPH_mito = new double[n_mito] ;
+  SO2_mito = new double[n_mito] ;
+  H2O2_mito = new double[n_mito] ;
+  GSH_mito = new double[n_mito] ;
+  GSSG_mito = new double[n_mito] ;
+  TRXSH2_mito = new double[n_mito] ;
+  PSSG_mito = new double[n_mito] ;
+
+  //Allocate memory for cyto redox/metabolic states
   ATP_cyto = new double[n] ; 
   ADP_cyto = new double [n] ;
   J_ATP_D = new double [n] ;
   ATP_prod_rate = new double [n] ; 
+  SO2_cyto = new double [n] ;
+  H2O2_cyto = new double [n] ;
+  GSH_cyto = new double [n] ;
+  TRXSH2_cyto = new double [n] ;
+  PSSG_cyto = new double [n] ;
+
   for (int id = 0; id < nn; ++id)
   {
     Tropc_vec[id]     = 8.773191e-3;  //  // unit of buffers: mM
@@ -261,22 +289,48 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
     SRB_vec[id]       = 2.143165e-3;  //  // unit of buffers: mM
   }
 
+  //Mito state variable initialization, vector of ICs acquired from ICs directory depending on simulation conditions. 
+  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_km4_nhe10_9p4Hz.csv"); //put path to desired IC file for metabolic and redox here 
+
   for (int id = 0; id < n_mito; ++id)
   {
-    psi_mito[id] = 180 ; // -180 mV delta psi mito IC 
-    ca_mito[id] = 0.05 ; //0.05 micromolar IC from Yaniv 2012 
+    ca_mito[id] = mito_ic.at("ca_mito") ; //mM
+    ADP_mito[id] = mito_ic.at("ADP_mito") ; //mM
+    psi_mito[id] = mito_ic.at("psi_mito") ; // mV
+    NADH_mito[id] = mito_ic.at("NADH_mito") ; // mM
+    H_mito[id] = mito_ic.at("H_mito") ; //mM
+    Pi_mito[id] = mito_ic.at("Pi_mito") ; //mM
+    ISO[id] = mito_ic.at("ISO") ; //mM
+    AKG[id] = mito_ic.at("AKG") ; //mM
+    SCOA[id] = mito_ic.at("SCOA") ; //mM
+    SUCC[id] = mito_ic.at("SUCC") ; //mM
+    FUM[id] = mito_ic.at("FUM") ; //mM
+    MAL[id] = mito_ic.at("MAL") ; //mM
+    OAA[id] = mito_ic.at("OAA") ; //mM
+    NADPH_mito[id] = mito_ic.at("NADPH_mito") ; //mM
+    SO2_mito[id] = mito_ic.at("SO2_mito") ; //mM
+    H2O2_mito[id] = mito_ic.at("H2O2_mito") ; //mM
+    GSH_mito[id] = mito_ic.at("GSH_mito") ; //mM
+    GSSG_mito[id] = mito_ic.at("GSSG_mito") ; //mM
+    TRXSH2_mito[id] = mito_ic.at("TRXSH2_mito") ; //mM
+    PSSG_mito[id] = mito_ic.at("PSSG_mito") ; //mM
   }
   //  cats=new double [nn];
 
+  //Cyto state variable for metabolic / redox initialization 
    for (int i = 0; i < n; ++i)
   {
-    ATP_cyto[i] = 5000; //Song et al.
-    ADP_cyto[i] = 50; //Song et al. 
+    ADP_cyto[i] = mito_ic.at("ADP_cyto") * 1e3 ; //mm -> uM
+    ATP_cyto[i] = (mito.TAN_cyto - mito_ic.at("ADP_cyto")) * 1e3;  // mM -> uM
+    SO2_cyto[i] = mito_ic.at("SO2_cyto") ; //mM
+    H2O2_cyto[i] = mito_ic.at("H2O2_cyto") ; //mM
+    GSH_cyto[i] = mito_ic.at("GSH_cyto") ; //mM
+    TRXSH2_cyto[i] = mito_ic.at("TRXSH2_cyto") ; //mM
+    PSSG_cyto[i] = mito_ic.at("PSSG_cyto") ; //mM
   }
  
-  avg_ATP = 5000 ; //initialize avg array with IC value
-  avg_ADP = 50 ; //initialize avg array with IC value
-
+  avg_ADP = mito_ic.at("ADP_cyto") * 1e3;
+  avg_ATP = (mito.TAN_cyto - mito_ic.at("ADP_cyto")) * 1e3;
 
 #ifdef ___DETERMINISTIC
   c1 = new double [n];
@@ -530,7 +584,7 @@ for (int id = 0; id < n; ++id) {
 
 
 
-/* initialise random generator with a different sed */
+/* initialise random generator with a different seed */
 void CSubcell::srand(int sed)
 {
   seed = sed;
@@ -568,10 +622,35 @@ void CSubcell::delarray(void)
   delete [] cp;
   delete [] cjsr;
   delete [] cnsr;
+  //mito
   delete [] psi_mito ;
   delete [] ca_mito ; 
+  delete [] Pi_mito ;
+  delete [] H_mito ;
+  delete [] ADP_mito ;
+  delete [] NADH_mito ; 
+  delete [] ISO ;
+  delete [] AKG ; 
+  delete [] SCOA ; 
+  delete [] SUCC ;
+  delete [] FUM ; 
+  delete [] MAL ;
+  delete [] OAA ; 
+  delete [] NADPH_mito ;
+  delete [] SO2_mito ;
+  delete [] H2O2_mito ; 
+  delete [] GSH_mito ;
+  delete [] GSSG_mito ; 
+  delete [] TRXSH2_mito ; 
+  delete [] PSSG_mito ; 
+  //cyto metabolic/redox
   delete [] ATP_cyto ;
   delete [] ADP_cyto ;
+  delete [] SO2_cyto ;
+  delete [] H2O2_cyto ;
+  delete [] GSH_cyto ;
+  delete [] TRXSH2_cyto ; 
+  delete [] PSSG_cyto ; 
   delete [] J_ATP_D ;
   delete [] ATP_prod_rate ;
   delete [] CRU_producer_status ;
@@ -759,7 +838,7 @@ CSubcell& CSubcell::operator=(const CSubcell& sc)
    for (int id = 0; id < n; ++id)
   {
     ATP_cyto[id] = sc.ATP_cyto[id] ; 
-    ADP_cyto[id] = sc.ADP_cyto[id] ;
+    ADP_cyto[id] = sc.ADP_cyto[id] * 1e-3; //convert from micromolar (us) to mM (Kc) 
   }
 
  for (int id = 0; id < n_mito; ++id)
@@ -926,8 +1005,8 @@ void CSubcell::pace(double v, double nai)
     for (int id_mito = 0; id_mito < n_mito; ++id_mito){
       //Extract cleft Ca and cai from 'producer' CRUs 
       int prod_id = CRU_producer_status[id_mito] ;
-      double ca_cleft_prod = cp[prod_id] ;
-      double cai_prod = ci[prod_id] ;
+      double ca_cleft_prod = cp[prod_id] * 1e-3 ; //convert from micromolar (us) to mM (Kc) 
+      double cai_prod = ci[prod_id] * 1e-3 ; //convert from micromolar (us) to mM (Kc) 
       double mito_psi = psi_mito[id_mito] ;
       double mito_ca = ca_mito[id_mito] ; 
       //Extract ATP and ADP
@@ -954,8 +1033,8 @@ void CSubcell::pace(double v, double nai)
       double I_uni = mito.z_Ca * (1/ mito.C_mito) * J_uni ;
       double I_NCX_m = (1/mito.C_mito) * jNCX_m ;
       double psi_mito_dot = mito.V_mitos - mito.k_mitou * mito_psi - I_uni - I_NCX_m ;
-      mito_Jflux_cp[prod_id] = J_uni  * (V_mito / vp[prod_id]) ; // proportional volume for mito/
-      mito_NCXflux_ci[prod_id] = jNCX_m * (V_mito / vi) ; // proportional volume for mito
+      mito_Jflux_cp[prod_id] = J_uni  * 1e3 * (V_mito / vp[prod_id]) ; // proportional volume for mito, converting mM back to micromolar to agree with our Ca convention
+      mito_NCXflux_ci[prod_id] = jNCX_m * 1e3 * (V_mito / vi) ; // proportional volume for mito, converting mM back to micromolar to agree with our Ca convention
 
       if (id_mito == 0) {
         trace_mitoJfluxCp0   = mito_Jflux_cp[prod_id];   

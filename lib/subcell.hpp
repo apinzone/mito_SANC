@@ -38,6 +38,8 @@ using namespace std;
 #include "RyR.hpp"
 #include "xor_rand.hpp"
 #include <vector>
+#include <map>
+#include <string>
 #include "inaca.hpp"
 #include "LTCC_unitary.hpp"
 #include "mito.hpp"
@@ -140,12 +142,6 @@ public:
   double ec50SR;
   double hkosrca;
 
-
-
-
-
-
-
   void delarray(void);
 
 #ifdef ___EGTA
@@ -189,7 +185,7 @@ public:
   double avg_ATP;
   double avg_ADP;
   bool ATP_clamp_on;
-  bool ATP_dependence_on;
+  bool ATP_dependence_on = false; //Toggle switch for ATP Dependence of SERCA
   double ATP_clamp;
   bool ATP_impair_on ; //Toggle switch for ATP impair status 
   double ATP_impair_scale; //Clamp boolean statement below since each prod CRU will have a value 
@@ -244,9 +240,11 @@ public:
   double *ci, *cs, *cp, *cjsr, *cnsr, *cati;
   double *cscp1, *cscp2, *Itr;
   //SV arrays for mito and ATP ss
-  double *ca_mito, *psi_mito ; 
+  double *ca_mito, *psi_mito, *Pi_mito, *H_mito, *ADP_mito, *NADH_mito, *ISO, *AKG, *ACOA, *SUCC, *SCOA, *FUM, *MAL, *OAA ; //pointers for mito ca and metabolic
+  double *NADPH_mito, *SO2_mito, *H2O2_mito, *GSH_mito, *TRXSH2_mito, *GSSG_mito, *PSSG_mito ; //pointers for mito redox
   double *mito_Jflux_cp, *mito_NCXflux_ci ;
-  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate;
+  //Cyto SV arrays 
+  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate, *SO2_cyto, *H2O2_cyto, *GSH_cyto, *TRXSH2_cyto, *PSSG_cyto; //Cyto metabolic/redox pointers
   bool *ATP_impair ; 
 #ifdef ___DETERMINISTIC
   double *c1, *c2, *i1ca, *i1ba, *i2ca, *i2ba, *fryr1, *fryr2, *fryr3;
@@ -516,9 +514,6 @@ void assign_producer_CRU();
 
 };
 
-
-
-
 // Definition of template function should be in .h or .hpp file
 template<typename U>
 void CSubcell::output_map(U *map, const char outputfile[], int dimx, int dimy, int dimz) {
@@ -556,6 +551,27 @@ void CSubcell::output_map(U *map, const char outputfile[], int dimx, int dimy, i
     out_ci.close();
 } 
 
+// Helper  function to read metabolic and redox ICs for both mito and cyto 
+static std::map<std::string, double> read_ICs(const char* path) {
+  std::map<std::string, double> mito_ic ;
+  std::ifstream in(path) ;
+  if (!in) { std::cerr << "cannot open IC file " << path << std::endl ; std::exit(1) ; }
 
-
+  std::string line ;
+  while (std::getline(in, line)) {
+    if(!line.empty() && line.back() == '\r') line.pop_back() ; 
+    if (line.empty() || line[0] == '#') continue ; 
+    size_t c = line.find(',') ;
+    if (c == std::string::npos) continue ; 
+    mito_ic[line.substr(0, c)] = strtod(line.substr(c + 1).c_str(), NULL) ;
+  }
+  if (mito_ic.size() != 26) {
+    std::cerr << "IC file " << path << ": got " << mito_ic.size() 
+              << " states, expected 26" << std::endl ; 
+    std::exit(1) ; 
+  }
+  std::cout << "loaded " << mito_ic.size() << " ICs from " << path << std::endl ;
+  return mito_ic ; 
+}
+ 
 #endif
