@@ -203,7 +203,6 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
 
   //cell parameters
   vi =  1.5 * 0.5 / finemesh3;
-  //vi = 0.5 ; //test song's Vi along with vp 
   vs = 0.025 / finemesh3;
   vnsr = 0.025 / finemesh3;
   V_mito = vi * (3.3 / 5.0) ;
@@ -908,10 +907,6 @@ CSubcell& CSubcell::operator=(const CSubcell& sc)
   return (*this);
 }
 
-
-
-
-
 void CSubcell::pace(double v, double nai)
 {
   iupave = icaave = incxave = irave = ileakave = icabkave = islcapave = 0;
@@ -969,7 +964,6 @@ void CSubcell::pace(double v, double nai)
       ica_array_sl[id_tt] = 0.0;
     }
 
-
     if (LTCC_gamma > 0) {
       NL = ical13_vec_ci[id_tt].update_ical13_stochastic_version_2(dt, v, ci[id_tt]);
       // // 9:35:13, Wed, 29-April-2020, By Haibo
@@ -1000,8 +994,7 @@ void CSubcell::pace(double v, double nai)
       mito_NCXflux_ci[id] = 0 ;
     }
 
-
-    //Compute mito fluxes, calcium, and Vm as well as ATP
+    //Mito integration loop 
     for (int id_mito = 0; id_mito < n_mito; ++id_mito){
       //Extract cleft Ca and cai from 'producer' CRUs 
       int prod_id = CRU_producer_status[id_mito] ;
@@ -1009,13 +1002,100 @@ void CSubcell::pace(double v, double nai)
       double cai_prod = ci[prod_id] * 1e-3 ; //convert from micromolar (us) to mM (Kc) 
       double mito_psi = psi_mito[id_mito] ;
       double mito_ca = ca_mito[id_mito] ; 
-      //Extract ATP and ADP
-      double ATP = ATP_cyto[prod_id] ;
-      double ADP = mito.ADP_buffer_rate * (mito.TAN - ATP) ;
+      // Convert ATP 
+      double ATP_mM = ATP_cyto[prod_id] * 1e-3 ; // uM array -> mM for K-C
+      //Map SVs 
+      Mito::MitoSVs y ; 
+      y.ca_mito     = ca_mito[id_mito];
+      y.ADP_mito    = ADP_mito[id_mito];
+      y.psi_mito    = psi_mito[id_mito];
+      y.NADH_mito   = NADH_mito[id_mito];
+      y.H_mito      = H_mito[id_mito];
+      y.Pi_mito     = Pi_mito[id_mito];
+      y.ISO         = ISO[id_mito];
+      y.AKG         = AKG[id_mito];
+      y.SCOA        = SCOA[id_mito];
+      y.SUCC        = SUCC[id_mito];
+      y.FUM         = FUM[id_mito];
+      y.MAL         = MAL[id_mito];
+      y.OAA         = OAA[id_mito];
+      y.NADPH_mito  = NADPH_mito[id_mito];
+      y.SO2_mito    = SO2_mito[id_mito];
+      y.H2O2_mito   = H2O2_mito[id_mito];
+      y.GSH_mito    = GSH_mito[id_mito];
+      y.GSSG_mito   = GSSG_mito[id_mito];
+      y.TRXSH2_mito = TRXSH2_mito[id_mito];
+      y.PSSG_mito   = PSSG_mito[id_mito];
+      // cytosolic states - per-mito for now, at the producer CRU
+      y.SO2_cyto    = SO2_cyto[prod_id];
+      y.H2O2_cyto   = H2O2_cyto[prod_id];
+      y.GSH_cyto    = GSH_cyto[prod_id];
+      y.TRXSH2_cyto = TRXSH2_cyto[prod_id];
+      y.PSSG_cyto   = PSSG_cyto[prod_id];
+      y.ADP_cyto    = mito.TAN_cyto - ATP_mM;      // mM, bound to ATP
       //Calculate fluxes for MCU and mito NCX
-      auto [iMCU, J_uni] = mito.update_MCU(ca_cleft_prod, mito_psi, mito_ca) ;
+      Mito::MitoFluxes f ; 
+      double J_uni = mito.update_MCU(ca_cleft_prod, mito_psi, mito_ca) ;
       double jNCX_m = mito.update_NCX_mito(cai_prod, mito_psi, mito_ca) ;
-    
+      mito.update_mito_fluxes(y,{ ATP_mM, J_uni,jNCX_m } , f );
+      //hand fluxes to compartments and ATP
+      mito_Jflux_cp[prod_id]   = J_uni  * 1e3 * (V_mito / vp[prod_id]) ;
+      mito_NCXflux_ci[prod_id] = jNCX_m * 1e3 * (V_mito / vi) ;
+      ATP_prod_rate[prod_id]   = f.VANT * mito.V_mito_over_V_cyto * 1e3 ;
+      // Solve ODEs 
+      double camito_dot = mito.ca_mito_buffer * (J_uni - jNCX_m) ;
+      double ADPmito_dot = f.VANT - f.V_ATPase - f.VSL ; 
+      double psimito_dot = (-(-f.VH_Ne - f.VH_SDH + f.VHu + f.VANT +  f.Vh_leak + jNCX_m + 2 * J_uni + f.V_IMAC) / mito.Cmito) ; 
+      double NADHmito_dot = -f.V_NO + f.VIDH + f.VKGDH + f.VMDH - f.VTHD ; 
+      double Hmito_dot = mito.beta_H_mito * (-f.VH_Ne - f.VH_SDH + f.VHu + f.VNaH + f.VPiC + f.Vh_leak) ;
+      double Pimito_dot = -f.V_ATPase + f.VPiC - f.VSL ; 
+      double ISO_dot = f.VACO - f.VIDH - f.VIDH_NADP ; 
+      double AKG_dot = f.VIDH + f.VAAT - f.VKGDH + f.VIDH_NADP ; 
+      double SCOA_dot = f.VKGDH - f.VSL ; 
+      double SUCC_dot = f.VSL - f.VO2_SDH ;
+      double FUM_dot = f.VO2_SDH - f.VFH ; 
+      double MAL_dot = f.VFH - f.VMDH ; 
+      double OAA_dot = f.VMDH - f.VCS - f.VAAT ; 
+      double NADPHmito_dot = f.VIDH_NADP + f.VTHD - f.VGRm - f.VTxRm ;
+      double SO2mito_dot = mito.shunt * (f.V_NO + f.VO2_SDH) - f.VMnSOD - f.vtrROS ;
+      double SO2cyto_dot = mito.V_mito_over_V_cyto * f.vtrROS - f.VCuZnSOD ; 
+      double H2O2mito_dot = f.VMnSOD - f.VdifH2O2 - f.VGPXm - f.VTxPXm ;
+      double H2O2cyto_dot = f.VCuZnSOD + mito.V_mito_over_V_cyto * f.VdifH2O2 - f.VGPX - f.VTxPX - f.Vcat ; 
+      double GSHmito_dot = f.VGRm - f.VGPXm - f.VGRXm + f.VGST - f.VPSSGm ; 
+      double GSHcyto_dot = f.VGR - f.VGPX - f.VGRX - mito.V_mito_over_V_cyto * f.VGST - f.VPSSGi ; 
+      double GSSGmito_dot = 0.5 * (f.VGPXm - f.VGRm) + f.VGRXm ; 
+      double TRXSH2mito_dot = f.VTxRm - f.VTxPXm ;
+      double TRXSH2cytodot = f.VTxR - f.VTxPX ;
+      double PSSGmito_dot =  f.VPSSGm - f.VGRXm ; 
+      double PSSGcyto_dot = f.VPSSGi - f.VGRX ;
+
+      //Update SVs
+      ca_mito[id_mito] += camito_dot * dt ;  
+      ADP_mito[id_mito] += ADPmito_dot * dt ;
+      psi_mito[id_mito] += psimito_dot * dt ; 
+      NADH_mito[id_mito] += NADHmito_dot * dt ; 
+      H_mito[id_mito] += Hmito_dot * dt ; 
+      Pi_mito[id_mito] += Pimito_dot * dt; 
+      ISO[id_mito] += ISO_dot * dt;
+      AKG[id_mito] += AKG_dot * dt;
+      SCOA[id_mito] += SCOA_dot * dt;
+      SUCC[id_mito] += SUCC_dot * dt;
+      FUM[id_mito] += FUM_dot * dt;
+      MAL[id_mito] += MAL_dot * dt;
+      OAA[id_mito] += OAA_dot * dt ;
+      NADPH_mito[id_mito] += NADPHmito_dot * dt ;
+      SO2_mito[id_mito] += SO2mito_dot * dt ;
+      SO2_cyto[prod_id] += SO2cyto_dot * dt ;
+      H2O2_mito[id_mito] += H2O2mito_dot * dt ; 
+      H2O2_cyto[prod_id] += H2O2cyto_dot * dt ; 
+      GSH_mito[id_mito] += GSHmito_dot * dt ; 
+      GSH_cyto[prod_id] += GSHcyto_dot * dt ; 
+      GSSG_mito[id_mito] += GSSGmito_dot * dt ;
+      TRXSH2_mito[id_mito] += TRXSH2mito_dot * dt ;
+      TRXSH2_cyto[prod_id] += TRXSH2cytodot * dt ;
+      PSSG_mito[id_mito] += PSSGmito_dot * dt ; 
+      PSSG_cyto[prod_id] += PSSGcyto_dot * dt ; 
+
       //Extract one mito for test
       if (id_mito == 0) {
         trace_ca_mito0 = ca_mito[0];      
@@ -1024,35 +1104,27 @@ void CSubcell::pace(double v, double nai)
         trace_Juni0 = J_uni;
         trace_jncx0 = jNCX_m;
         trace_cai0 = cai_prod;
-        trace_atp0 = ATP;
-        trace_adp0 = ADP;
+        trace_atp0 = ATP_cyto[0];
+        trace_adp0 = ADP_cyto[0];
       }
-
-      //Compute Mito Psi 
-      //Scaling for Uni and NCx 
-      double I_uni = mito.z_Ca * (1/ mito.C_mito) * J_uni ;
-      double I_NCX_m = (1/mito.C_mito) * jNCX_m ;
-      double psi_mito_dot = mito.V_mitos - mito.k_mitou * mito_psi - I_uni - I_NCX_m ;
-      mito_Jflux_cp[prod_id] = J_uni  * 1e3 * (V_mito / vp[prod_id]) ; // proportional volume for mito, converting mM back to micromolar to agree with our Ca convention
-      mito_NCXflux_ci[prod_id] = jNCX_m * 1e3 * (V_mito / vi) ; // proportional volume for mito, converting mM back to micromolar to agree with our Ca convention
 
       if (id_mito == 0) {
         trace_mitoJfluxCp0   = mito_Jflux_cp[prod_id];   
         trace_mitoNCXfluxCi0 = mito_NCXflux_ci[prod_id];
       }
 
-      //Compute ATP Production (Producer CRUs only)
-      double VATPase = mito.update_ATP_production(mito_psi, ATP, ADP); 
-      if(ATP_impair[id_mito]) {
-        VATPase *= ATP_impair_scale ;
-      }
       if (id_mito == 0) {
-          trace_prod0 = VATPase;
+        static long dbg = 0;
+        if (dbg < 50 || dbg % 1000 == 0) {
+          printf("%6ld t=%7.2f cp=%9.3e | psi=%8.3f ca=%9.3e NADH=%8.5f NADPH=%8.5f GSHm=%8.5f Pi=%7.3f ATP=%8.2f\n",
+                 dbg, dbg*dt, ca_cleft_prod, psi_mito[0], ca_mito[0],
+                 NADH_mito[0], NADPH_mito[0], GSH_mito[0], Pi_mito[0], ATP_cyto[prod_id]);
+          printf("       dots: psi=%10.3e ca=%10.3e NADH=%10.3e NADPH=%10.3e GSHm=%10.3e GSSGm=%10.3e ISO=%10.3e VANT=%10.3e\n",
+                 psimito_dot, camito_dot, NADHmito_dot, NADPHmito_dot,
+                 GSHmito_dot, GSSGmito_dot, ISO_dot, f.VANT);
+        }
+        ++dbg;
       }
-      //Integrate Mito Ca, Psi mito, and ATP
-      ca_mito[id_mito] += dt * (mito.Bm_mito *(J_uni - jNCX_m)) ;
-      psi_mito[id_mito] += dt * psi_mito_dot ;
-      ATP_prod_rate[prod_id] = VATPase; //Prod. CRUs only
 
       //Test
       sum_ca_mito += ca_mito[id_mito];
@@ -1245,7 +1317,7 @@ void CSubcell::pace(double v, double nai)
   #pragma omp parallel for reduction(+: sumjup, sumjleak,sum_jnaca_sl,sumjcabk,sumjslcap,sum_jnaca_ci, sumica_ci, sumica_sl) schedule(auto)
 // #pragma ivdep
 // #pragma vector always
-  for (int id = 0; id < nn; id++)
+  for (int id = 0; id < nn; id++) 
   {
     //SERCA Uptake current Iup
     const double H = 1.787;
@@ -1418,28 +1490,26 @@ void CSubcell::pace(double v, double nai)
 
   }
   
-  compute_J_ATP_D() ; //Compute Diffusion term for ATP
-  //Finish integrating ATP with clamp option
-  double sum_serca_ATP = 0, sum_pmca_ATP = 0, sum_nak_ATP = 0, sum_basal_ATP = 0;
-  const double ATP_floor = 1.0;   // tuning only
+  compute_J_ATP_D() ; //Compute Diffusion term for ATP 
+  //Finish integrating ATP with clamp option , must be after SERCA and PMCA since they consume ATP
+  double sum_serca_ATP = 0, sum_pmca_ATP = 0, sum_nak_ATP = 0 ;
+  const double ATP_floor = 10.0;   // tuning only, uM
   for (int id = 0; id < n; ++id) {
-    double ADP_local   = mito.ADP_buffer_rate * (mito.TAN - ATP_cyto[id]);
-    double jpca_ATP    = jpca_array[id] * (vs/vi);
-    double j_nak_local = jnak_ATP * (n / (double)n_tubule) * tubule_flag[id];
-
-    std::array<double,5> consumption_array = mito.update_ATP_consumption(ATP_cyto[id], ADP_local, j_serca[id], jpca_ATP, j_nak_local);
-    double VATP_consum = consumption_array[4];   //total consumption from mito function
-    sum_basal_ATP += consumption_array[0];
-    sum_serca_ATP += consumption_array[1];
-    sum_pmca_ATP  += consumption_array[2];
-    sum_nak_ATP   += consumption_array[3];
-
+    double jpca_ATP    = jpca_array[id] * (vs/vi); //ATP consumption from PMCA
+    double j_nak_local = jnak_ATP * (n / (double)n_tubule) * tubule_flag[id]; //ATP consumption from Na/K
+    //compute ATP consumption from Cortassa (2006) formulation
+    double VATP_consum = 0.5 * j_serca[id] + jpca_ATP + j_nak_local ; //uM/ms, ATP consumption from SERCA computed inline here
+    sum_serca_ATP += 0.5 * j_serca[id];
+    sum_pmca_ATP  += jpca_ATP;
+    sum_nak_ATP   += j_nak_local;
+    //Integrate ATP and bind ADP to ATP
     if (ATP_clamp_on) {
       ATP_cyto[id] = ATP_clamp;
     } else {
       ATP_cyto[id] += dt * (J_ATP_D[id] + ATP_prod_rate[id] - VATP_consum);
       if (ATP_cyto[id] < ATP_floor) ATP_cyto[id] = ATP_floor;
     }
+    ADP_cyto[id] = mito.TAN_cyto * 1e3 - ATP_cyto[id] ; //uM array
 
     if (id == CRU_producer_status[0]) {
       trace_consum0 = VATP_consum;
@@ -1460,11 +1530,10 @@ void CSubcell::pace(double v, double nai)
   avg_ATP_serca = sum_serca_ATP / n;
   avg_ATP_pmca  = sum_pmca_ATP  / n;
   avg_ATP_nak   = sum_nak_ATP   / n;
-  avg_ATP_basal = sum_basal_ATP / n;
   avg_ATP_nonprod = sum_ATP_nonprod / n_nonprod;
   avg_ATP_prod_ok = (n_prod_ok > 0) ? sum_ATP_prod_ok / n_prod_ok : 0;
   avg_ATP_prod_impaired = (n_prod_imp > 0) ? sum_ATP_prod_imp / n_prod_imp : 0;
-  avg_ADP = mito.ADP_buffer_rate * (mito.TAN -avg_ATP);
+  avg_ADP = mito.TAN_cyto * 1e3 - avg_ATP;
   avg_ca_mito = sum_ca_mito / n_mito;
   avg_psi_mito = sum_psi_mito / n_mito;
   avg_cp_prod = sum_cp_prod / n_mito;

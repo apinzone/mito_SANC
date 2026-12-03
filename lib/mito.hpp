@@ -74,9 +74,9 @@ public:
     double l_T_atp = 0.9 ; //transverse (y,z) length constant, um (Song), delta_y
 
     //ROS (H2O2) DIFFUSION WILL GO HERE 
-    //double DROS;
-    //double l_L_ROS ;
-    //double l_T_ROS ; 
+    double DROS = 1.2 ; //um^2/ms
+    double l_L_ROS = 1.84 ;
+    double l_T_ROS = 0.9 ; 
 
     //Constants Adapted from Morotti & Lu (2022), some were tuned relative to original Kembro-Cortassa values 
     double Mg_mito = 0.4 ; //Mito Mg
@@ -181,8 +181,10 @@ public:
     double KMnadph = 0.015;
     //compartment volumes
     double V_mito_KC = 5.17e-6 ; //Mito volume 
-    double V_cyto = 2.06e-5 ; //Extra mito volume
+    double V_cyto = 2.06e-5 ; //Extra mito volume from K-C
     double zFvmyo = 2.0 * 96.5 * 18.0 ; //z of 2 for Ca, V_mito to compare to our mito volume, 18 from Song
+    double V_mito_over_V_cyto = 0.251 ;  // K-C: 5.17e-6/2.06e-5. Overwritten in CSubcell::init(
+
     //IMAC 
     double IMAC_base = 1.0e-3 ; //ungated baseline 
     double IMAC_max = 1.0e4 ; //superoxide gated amplitude
@@ -196,11 +198,11 @@ public:
     Mito() {} //Empty for now 
 
     //Compute MCU Flux 
-    std::pair<double, double>update_MCU(double ca_space, double psi_mito, double ca_mito) const{
+    double update_MCU(double ca_space, double psi_mito, double ca_mito) const{
     double ECa_m = RTzF * log(ca_space/ca_mito) ;
     double iMCU = (gMCU_max / (1 + (Km_uni/ca_space))) *  (psi_mito + ECa_m); 
-    double J_uni = po_mito * N_mcu * (iMCU/zFvmyo); // Original
-    return {iMCU, J_uni} ;
+    double J_uni = po_mito * N_mcu * (iMCU/zFvmyo) * 1e-3; // Original
+    return J_uni ;
     }
 
     //Compute mito NCX Flux 
