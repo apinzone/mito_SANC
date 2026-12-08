@@ -18,7 +18,7 @@ void CSubcell::compute_J_ATP_D(void)
         int idd = (j == ny - 1) ? id : id + nx;
         int idi = (k == 0)      ? id : id - nx * ny;
         int ido = (k == nz - 1) ? id : id + nx * ny;
-
+        
         J_ATP_D[id] = (ATP_cyto[idl] + ATP_cyto[idr] - 2 * ATP_cyto[id]) * mito.DATP / (mito.l_L * mito.l_L)
                     + (ATP_cyto[idu] + ATP_cyto[idd] + ATP_cyto[idi] + ATP_cyto[ido] - 4 * ATP_cyto[id]) * mito.DATP / (mito.l_T * mito.l_T);
       }

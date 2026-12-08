@@ -174,6 +174,8 @@ public:
   int nxover_nxmito ;
   int nyover_nymito ;
   int nzover_nzmito ; 
+  double MCU_alpha = 1.0 ; //Proportion of prod. CRUs with MCU facing cleft (Default 100 %) 
+  double MCU_beta ; 
   //1 mito test
   //int nxover_nxmito = 1, nyover_nymito = 2, nzover_nzmito = 2; //Original 4:1 (CRU : Mito)
   //int nxover_nxmito = 3, nyover_nymito = 2, nzover_nzmito = 1; //6:1
@@ -225,7 +227,6 @@ public:
 
 
   std::vector<xor_rand> random_num;
-
   std::vector<int>tubule_ID_vec;
   std::vector<RyR> RyR_vec;
 
@@ -248,11 +249,13 @@ public:
   //SV arrays for mito and ATP ss
   double *ca_mito, *psi_mito, *Pi_mito, *H_mito, *ADP_mito, *NADH_mito, *ISO, *AKG, *ACOA, *SUCC, *SCOA, *FUM, *MAL, *OAA ; //pointers for mito ca and metabolic
   double *NADPH_mito, *SO2_mito, *H2O2_mito, *GSH_mito, *TRXSH2_mito, *GSSG_mito, *PSSG_mito ; //pointers for mito redox
-  double *mito_Jflux_cp, *mito_NCXflux_ci ;
+  double *mito_Jflux_cp, *mito_Jflux_ci, *mito_NCXflux_ci ;
   Mito::MitoFluxes *mito_f ; // pointers for diagnostic array 
   //Cyto SV arrays 
-  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate, *SO2_cyto, *H2O2_cyto, *J_H2O2_D, *GSH_cyto, *TRXSH2_cyto, *PSSG_cyto; //Cyto metabolic/redox pointers
+  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate, *SO2_cyto, *H2O2_cyto, *J_H2O2_D, *GSH_cyto, *GSSG_cyto, *TRXSH2_cyto, *PSSG_cyto; //Cyto metabolic/redox pointers
   bool *ATP_impair ; 
+  double *mcu_cleft_frac ; //Fraction of prod. CRUs with MCU facing cleft 
+
 #ifdef ___DETERMINISTIC
   double *c1, *c2, *i1ca, *i1ba, *i2ca, *i2ba, *fryr1, *fryr2, *fryr3;
 #else

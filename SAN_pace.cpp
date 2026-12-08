@@ -14,6 +14,7 @@ using namespace std;
 // #define CAV3_ICaL
 // #define RAND_SEED
 // #define OUT_CJ
+#define MCU_split 
 
 int main(int argc, char *argv[])
 {
@@ -59,7 +60,19 @@ int main(int argc, char *argv[])
 	ofstream os("ci.txt");
 	double v = -80; 
 	
-	
+#ifdef MCU_split 
+	if (argc == 2) 
+	{
+		sc.MCU_alpha = atof(argv[1]) ; // Proportion of prod. CRUs with MCU facing cleft
+		sc.MCU_beta = 1 - sc.MCU_alpha ; //Proportion of prod. CRUs with MCU facing cyto
+		if (sc.MCU_alpha < 0.0 || sc.MCU_alpha > 1.0)
+		{
+			std::cerr << "MCU_alpha must be between 0 and 1; got " << sc.MCU_alpha << std::endl;
+			std::exit(0);
+		}
+		sc.MCU_beta = 1.0 - sc.MCU_alpha;
+	}
+#endif
 
 #ifdef CAV3_INCX
 	if (argc == 3)

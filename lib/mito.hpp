@@ -40,7 +40,7 @@ public:
     static MitoSVs read_settled_state(const char* path) ; //static load in from IC file
 
     //Tunable parameter for mito Ca, energetics, or redox - the parameters here were specifically modified from Lu & Morotti, 2022 
-    double Conc_NHE = 0.00785 * 10.0 ; // Originally 0.00785, tuned to compensate for changes in mito psi and pH with cleft Ca input 
+    double Conc_NHE = 0.00785 * 5 ;//* 10.0 ; // Originally 0.00785, tuned to compensate for changes in mito psi and pH with cleft Ca input 
     double TCA_scale = 2.05 ; // fluxes for all TCA steps multiplied 2x , must be declared before TCA flux constants
     double EtGRm = 0.0009 * 3.26 ; //2.75 ; // scaled up to offset glutathione collapse at SANC pacing frequency (~9.4 Hz)
     double Pi_cyto = 6.0 ; // Also scaled up to offset NADH collapse with cleft input at SANC rate
