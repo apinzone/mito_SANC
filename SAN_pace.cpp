@@ -46,7 +46,7 @@ int main(int argc, char *argv[])
 
 	//Clamp ATP for whole simulation
 	sc.ATP_clamp_on = false; 
-	sc.ATP_clamp = 5000; 
+	sc.ATP_clamp = 973.3; 
 	//Consistently impair ATP production by scaling factor for every producer CRU 
 	sc.ATP_impair_on = false ;
 	sc.ATP_impair_scale = 0.2 ; 
@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
 	sc.ATP_dependence_on = false ; //Subcell
 	Cell.ATP_dependence_on = false ; // Elecphysio 
 
-	int Tn = 10000.0 / dt;
+	int Tn = 300000.0 / dt;
 	ofstream os("ci.txt");
 	double v = -80; 
 	
@@ -159,12 +159,24 @@ int main(int argc, char *argv[])
 	std::ofstream atp_group_trace("atp_group_trace.txt");
 	std::ofstream mito_type("mito_by_type.txt");
 
-	mito_summary << "time\tavg_ATP\tavg_ADP\tavg_ca_mito\tavg_psi_mito\tavg_cai\tavg_cp_prod\tavg_J_uni\tavg_jNCX_m\tavg_Jflux_cp\tavg_NCXflux_ci\tavg_ATP_serca\tavg_ATP_pmca\tavg_ATP_nak\tavg_ATP_basal\n";
-	mito0_trace << "time\tcp0\tcai0\tJ_uni0\tjNCX_m0\tca_mito0\tpsi_mito0\tatp0\tadp0\tprod0\tconsum0\tdiff0\tmitoJfluxCp0\tmitoNCXfluxCi0\n";
+	mito_summary << "time\tavg_ATP\tavg_ADP\tavg_ca_mito\tavg_psi_mito\tavg_cai\tavg_cp_prod\tavg_J_uni\tavg_jNCX_m\tavg_Jflux_cp\tavg_NCXflux_ci\tavg_ATP_serca\tavg_ATP_pmca\tavg_ATP_nak\n";
+	mito0_trace << "time\tcp0\tcai0\tJ_uni0\tjNCX_m0\tca_mito0\tpsi_mito0\tatp0\tadp0\tprod0\tconsum0\tdiff0\tmitoJfluxCp0\tmitoNCXfluxCi0\tVIDH0\tVKGDH0\n";
 	atp_group_trace << "time\tATP_nonprod\tATP_prod_unimpaired\tATP_prod_impaired\n"; // header, once before loop
-	mito_type << "time\tca_mito_0\tca_mito_1\tca_mito_2\tpsi_0\tpsi_1\tpsi_2\tcp_0\tcp_1\tcp_2\tJuni_0\tJuni_1\tJuni_2\n" ;
+	mito_type << "time\tca_mito_0\tca_mito_1\tca_mito_2\tpsi_0\tpsi_1\tpsi_2\tcp_0\tcp_1\tcp_2\tJuni_0\tJuni_1\tJuni_2";
+	for (int k = 0; k < 3; ++k) mito_type << "\tpH_"    << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tNADH_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tVANT_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tADPc_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tSO2m_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tH2O2m_" << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tGSHm_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tGSSGm_" << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tVNO_"   << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tVIDH_"  << k;
+	mito_type << "\n";
+	mito_type.precision(10);
 	std::ofstream atp_linescan("atp_linescan.txt");
-	std::ofstream atp_full("atp_full_grid.txt");
+	//std::ofstream atp_full("atp_full_grid.txt");
 	std::ofstream ikatp_inak_serca_trace("ikatp_inak_serca_trace.txt");
 	//std::ofstream vm_hr("vm_hr.txt");
 	ikatp_inak_serca_trace << "time\tATP_ave\tp_kATP\tikATP\tinak\tIup_avg\tnai\n";
@@ -360,32 +372,43 @@ int main(int argc, char *argv[])
 						 << "\t" << sc.avg_J_uni << "\t" << sc.avg_jNCX_m
 						 << "\t" << sc.avg_Jflux_cp << "\t" << sc.avg_NCXflux_ci 
 						 << "\t" << sc.avg_ATP_serca << "\t" << sc.avg_ATP_pmca
-						 << "\t" << sc.avg_ATP_nak   << "\t" << sc.avg_ATP_basal << "\n";
+						 << "\t" << sc.avg_ATP_nak   << "\n";
 			mito_summary.flush();
 			mito0_trace << t << "\t" << sc.trace_cp0 << "\t" << sc.trace_cai0 << "\t" << sc.trace_Juni0 << "\t"
 							<< sc.trace_jncx0 << "\t" << sc.trace_ca_mito0 << "\t" << sc.trace_psi_mito0
 							<< "\t" << sc.trace_atp0 << "\t" << sc.trace_adp0
 							<< "\t" << sc.trace_prod0 << "\t" << sc.trace_consum0 << "\t" << sc.trace_diff0
-							<< "\t" << sc.trace_mitoJfluxCp0 << "\t" << sc.trace_mitoNCXfluxCi0 << "\n";
+							<< "\t" << sc.trace_mitoJfluxCp0 << "\t" << sc.trace_mitoNCXfluxCi0
+							<< "\t" << sc.trace_VIDH0 << "\t" << sc.trace_VKGDH0 << "\n";
 			mito0_trace.flush();
 			atp_group_trace << t << "\t" << sc.avg_ATP_nonprod << "\t" << sc.avg_ATP_prod_ok
 							<< "\t" << sc.avg_ATP_prod_impaired << "\n";
 			atp_group_trace.flush();
-			mito_type << t;
+						mito_type << t;
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_ca_mito_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_psi_mito_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_cp_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_Juni_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_pH_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_NADH_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VANT_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_ADPc_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_SO2m_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_H2O2m_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_GSHm_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_GSSGm_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VNO_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VIDH_type[k];
 			mito_type << "\n";
 			mito_type.flush();
-			for (int id = 0; id < sc.n; ++id)
-			{
-				atp_full << sc.ATP_cyto[id];
-				if (id < sc.n - 1)
-					atp_full << "\t";
-			}
-			atp_full << "\n";
-			atp_full.flush();
+			// for (int id = 0; id < sc.n; ++id)
+			// {
+			// 	atp_full << sc.ATP_cyto[id];
+			// 	if (id < sc.n - 1)
+			// 		atp_full << "\t";
+			// }
+			// atp_full << "\n";
+			// atp_full.flush();
 			ikatp_inak_serca_trace << t << "\t" << sc.avg_ATP << "\t" << Cell.p_kATP
 								   << "\t" << Cell.ikATP << "\t" << Cell.inak
 								   << "\t" << sc.iupave << "\t" << Cell.y[34] << "\n"; //Cell.y[34] is nai
@@ -505,9 +528,81 @@ int main(int argc, char *argv[])
 	}
 	sc.output_map(sc.ATP_cyto, "atp_cyto_final.vtk", 0, 0, 0);
 	sc.output_map(sc.ATP_prod_rate, "atp_prod_rate_final.vtk", 0, 0, 0);
+
+	{
+		double sCa=0, sADPm=0, sPsi=0, sNADH=0, sH=0, sPi=0;
+		double sISO=0, sAKG=0, sSCOA=0, sSUCC=0, sFUM=0, sMAL=0, sOAA=0;
+		double sNADPH=0, sSO2m=0, sH2O2m=0, sGSHm=0, sGSSGm=0, sTRXm=0, sPSSGm=0;
+		double sADPc=0, sSO2c=0, sH2O2c=0, sGSHc=0, sTRXc=0, sPSSGc=0;
+
+		for (int i = 0; i < sc.n_mito; ++i) {
+			int pid = sc.CRU_producer_status[i];
+			sCa   += sc.ca_mito[i];     sADPm  += sc.ADP_mito[i];
+			sPsi  += sc.psi_mito[i];    sNADH  += sc.NADH_mito[i];
+			sH    += sc.H_mito[i];      sPi    += sc.Pi_mito[i];
+			sISO  += sc.ISO[i];         sAKG   += sc.AKG[i];
+			sSCOA += sc.SCOA[i];        sSUCC  += sc.SUCC[i];
+			sFUM  += sc.FUM[i];         sMAL   += sc.MAL[i];
+			sOAA  += sc.OAA[i];         sNADPH += sc.NADPH_mito[i];
+			sSO2m += sc.SO2_mito[i];    sH2O2m += sc.H2O2_mito[i];
+			sGSHm += sc.GSH_mito[i];    sGSSGm += sc.GSSG_mito[i];
+			sTRXm += sc.TRXSH2_mito[i]; sPSSGm += sc.PSSG_mito[i];
+			// cytosolic states live on producer CRUs only
+			sADPc  += sc.ADP_cyto[pid] * 1e-3;   // uM array -> mM for the IC file
+			sSO2c  += sc.SO2_cyto[pid];
+			sH2O2c += sc.H2O2_cyto[pid];
+			sGSHc  += sc.GSH_cyto[pid];
+			sTRXc  += sc.TRXSH2_cyto[pid];
+			sPSSGc += sc.PSSG_cyto[pid];
+		}
+
+		const double N = sc.n_mito;
+		std::ofstream ic_out("ICs/ic_final_300s_V3.csv");
+		ic_out.precision(12);
+		ic_out << "# mito_SANC settled state\n";
+		ic_out << "# source: 300 s run, population means over " << sc.n_mito << " mitochondria\n";
+		ic_out << "# Rho_REN = "   << sc.mito.Rho_REN
+		       << ", TCA_scale = " << sc.mito.TCA_scale
+		       << ", Vm_PiC = "    << sc.mito.Vm_PiC << "\n";
+		ic_out << "# Km_uni = "    << sc.mito.Km_uni
+		       << " mM, Conc_NHE = " << sc.mito.Conc_NHE
+		       << ", vNCX_max = "  << sc.mito.vNCX_max << "\n";
+		ic_out << "# pacing 9.4 Hz, t_end = " << Tn * dt << " ms\n";
+		ic_out << "# final mean: psi = " << sc.avg_psi_mito
+		       << " mV, NADH = "         << sc.avg_NADH
+		       << " mM, Dp = "           << sc.avg_Dp << " mV\n";
+		ic_out << "ca_mito,"     << sCa/N     << "\n";
+		ic_out << "ADP_mito,"    << sADPm/N   << "\n";
+		ic_out << "psi_mito,"    << sPsi/N    << "\n";
+		ic_out << "NADH_mito,"   << sNADH/N   << "\n";
+		ic_out << "H_mito,"      << sH/N      << "\n";
+		ic_out << "Pi_mito,"     << sPi/N     << "\n";
+		ic_out << "ISO,"         << sISO/N    << "\n";
+		ic_out << "AKG,"         << sAKG/N    << "\n";
+		ic_out << "SCOA,"        << sSCOA/N   << "\n";
+		ic_out << "SUCC,"        << sSUCC/N   << "\n";
+		ic_out << "FUM,"         << sFUM/N    << "\n";
+		ic_out << "MAL,"         << sMAL/N    << "\n";
+		ic_out << "OAA,"         << sOAA/N    << "\n";
+		ic_out << "NADPH_mito,"  << sNADPH/N  << "\n";
+		ic_out << "SO2_mito,"    << sSO2m/N   << "\n";
+		ic_out << "H2O2_mito,"   << sH2O2m/N  << "\n";
+		ic_out << "GSH_mito,"    << sGSHm/N   << "\n";
+		ic_out << "GSSG_mito,"   << sGSSGm/N  << "\n";
+		ic_out << "TRXSH2_mito," << sTRXm/N   << "\n";
+		ic_out << "PSSG_mito,"   << sPSSGm/N  << "\n";
+		ic_out << "ADP_cyto,"    << sADPc/N   << "\n";
+		ic_out << "SO2_cyto,"    << sSO2c/N   << "\n";
+		ic_out << "H2O2_cyto,"   << sH2O2c/N  << "\n";
+		ic_out << "GSH_cyto,"    << sGSHc/N   << "\n";
+		ic_out << "TRXSH2_cyto," << sTRXc/N   << "\n";
+		ic_out << "PSSG_cyto,"   << sPSSGc/N  << "\n";
+		ic_out.close();
+	}
+
 	mito_summary.close();
 	atp_linescan.close();
-	atp_full.close();
+	//atp_full.close();
 	mito_ca_grid.close();  mito_psi_grid.close();  mito_cp_grid.close();   // [added]
 	return 0;
 }

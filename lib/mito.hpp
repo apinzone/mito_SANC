@@ -41,12 +41,12 @@ public:
 
     //Tunable parameter for mito Ca, energetics, or redox - the parameters here were specifically modified from Lu & Morotti, 2022 
     double Conc_NHE = 0.00785 * 10.0 ; // Originally 0.00785, tuned to compensate for changes in mito psi and pH with cleft Ca input 
-    double TCA_scale = 2.0 ; // fluxes for all TCA steps multiplied 2x , must be declared before TCA flux constants
-    double EtGRm = 0.0009 * 2.75 ; // scaled up to offset glutathione collapse at SANC pacing frequency (~9.4 Hz)
+    double TCA_scale = 2.05 ; // fluxes for all TCA steps multiplied 2x , must be declared before TCA flux constants
+    double EtGRm = 0.0009 * 3.26 ; //2.75 ; // scaled up to offset glutathione collapse at SANC pacing frequency (~9.4 Hz)
     double Pi_cyto = 6.0 ; // Also scaled up to offset NADH collapse with cleft input at SANC rate
     double RT_F = 26.70818; //
     //Mito Ca Handling swapped from Cortassa 2006 to Williams et al. (2011) - MCU only , implemented in Song et al. (2019), Km and VNX adjusted * 4 
-    double Km_uni = 19.0 / 4 ; // Song/Williams published mM at 19 
+    double Km_uni = 19.0 / 4 ; // Song/Williams published 19 mM, affinity increased since their cleft Ca was much larger than ours 
     double ca_mito_buffer = 0.01 ; //Song original 
     double RTzF = (8.315 * 308) / (96.5 * 2); //z for Ca of +2  
     double po_mito = 0.9 ; //MCU open probability 
@@ -63,20 +63,15 @@ public:
     double na_mNCX = 10.0 ; //mM Na in mito, static at 10 
     double V_Nai = 7.7 ; // VNaH , K-C original 
 
-    // ATP DIFFUSION DO NOT TOUCH 
-    //double DATP = 0.00001 ; //Test
+    // ATP DIFFUSION 
     double DATP = 0.01; //Value that yield most heterogeneity (~13 uM difference across CRU grid at 24:1 CRU:mito ratio)
-    //double DATP = 0.05; 
     //static cons//Mito formulas
     //scaling factors 
     //double DATP = 0.25 ; ////diffusion coefficient for ATP (Song)
-    double l_L_atp = 1.84 ; //longitudinal (x) length constant, um (Song), delta_x
-    double l_T_atp = 0.9 ; //transverse (y,z) length constant, um (Song), delta_y
-
-    //ROS (H2O2) DIFFUSION WILL GO HERE 
-    double DROS = 1.2 ; //um^2/ms
-    double l_L_ROS = 1.84 ;
-    double l_T_ROS = 0.9 ; 
+    double l_L= 1.84 ; //longitudinal (x) length constant, um (Song), delta_x
+    double l_T = 0.9 ; //transverse (y,z) length constant, um (Song), delta_y
+    //ROS (H2O2) DIFFUSION 
+    double DH2O2 = 1.2 ; //um^2/ms
 
     //Constants Adapted from Morotti & Lu (2022), some were tuned relative to original Kembro-Cortassa values 
     double Mg_mito = 0.4 ; //Mito Mg
@@ -88,16 +83,16 @@ public:
 
     //double ca_mito_buffer = 3.0e-4 ; //Mito Ca buffered in ODE for Ca_mito - K-C original commented out, using 0.01 from Song
     double Cmito = 1.812e-3 ; //denominator for mito psi derivative (mM/mV)
-    double delta_ca_mito = 3.0e-4 ; //Mito ca derivative prefactor
+   // double delta_ca_mito = 3.0e-4 ; //Mito ca derivative prefactor
     double beta_H_mito = 1.0e-5 ; //Mito H+ derivative prefactor 
     
     //Enzmye concentrations 
-    double Rho_REN = 0.2 ; //complex I, Kembro published 0.018 
+    double Rho_REN = 0.158 ; //complex I, Kembro published 0.018  ANTHONY TUNED 12-4-26
     double Rho_SDH = 0.017 ; //Complex II, Kembro published 0.007
     double Rho_F1 = 5.0 ; //ATP synthase , Kembro published 0.02 
     double Vm_ANT = 3.15 ; //Max ANT flux 
     double gh = 2e-6 ; //Proton leak, Kembro published 3e-8 
-    double Vm_PiC = 4.9 ; // Stage 2 
+    double Vm_PiC = 4.9 * 2; // Stage 2 ANTHONY TUNED 12-4-26
     //double Conc_NHE = 0.00785 ; //Stage 2 - Original KC, replaced at top of header
     double kresf = 5.765e13 ; // 
     double KeqF1 = 1.71e6 ; //
@@ -184,7 +179,7 @@ public:
     double V_cyto = 2.06e-5 ; //Extra mito volume from K-C
     double zFvmyo = 2.0 * 96.5 * 18.0 ; //z of 2 for Ca, V_mito to compare to our mito volume, 18 from Song
     double V_mito_over_V_cyto = 0.251 ;  // K-C: 5.17e-6/2.06e-5. Overwritten in CSubcell::init(
-
+    double V_mito_over_V_cyto_redox = 0.251 ;   // stand-in; no ROS diffusion field yet
     //IMAC 
     double IMAC_base = 1.0e-3 ; //ungated baseline 
     double IMAC_max = 1.0e4 ; //superoxide gated amplitude
@@ -217,7 +212,7 @@ public:
         // Ca
         double J_uni, V_mNCX;
         // ETC / H+
-        double VH_Ne, VH_SDH, VHu, Vh_leak, VANT, V_ATPase, V_IMAC, VNaH, VPiC, V_NO;
+        double VH_Ne, VH_SDH, VHu, Vh_leak, VANT, V_ATPase, V_IMAC, VNaH, VPiC, V_NO, VNam;
         // TCA
         double VCS, VACO, VIDH, VIDH_NADP, VKGDH, VSL, VO2_SDH, VFH, VMDH, VAAT;
         // Redox
@@ -300,7 +295,7 @@ public:
 
         double VAAT = 1.5e-6 * 6.6 * GLU * y.OAA / (1.5e-6 * 6.6 / kfAAT + y.AKG) ; 
         //Na/H exchanger
-        double VNam = -2 / delta_ca_mito * y.ca_mito - y.ADP_mito - Cmito * y.psi_mito - y.H_mito / beta_H_mito + y.Pi_mito + 1.01e1 ;
+        double VNam = -2 / ca_mito_buffer * y.ca_mito - y.ADP_mito - Cmito * y.psi_mito - y.H_mito / beta_H_mito + y.Pi_mito + 1.01e1 ;
         double VBeta1p = (1.6e-1 * 2.4e1 * H_cyto) / (1.585e-4 * 2.4e1 + 2.4e1 * H_cyto + 1.585e-4 * V_Nai) ;
         double VBeta1n = (9.39e-2 * 2.4e1 * y.H_mito) / (1.585e-4 * 2.4e1 + 2.4e1 * y.H_mito + 1.585e-4 * VNam);
         double VBeta2p = (2.52e-2 * 1.585e-4 * VNam) / (1.585e-4 * 2.4e1 + 2.4e1 *y.H_mito + 1.585e-4 * VNam) ;
@@ -360,7 +355,7 @@ public:
 
         f.VH_Ne = VH_Ne;   f.VH_SDH = VH_SDH;   f.VHu = VHu;
         f.Vh_leak = Vh_leak;   f.VANT = VANT;   f.V_ATPase = V_ATPase;
-        f.V_IMAC = V_IMAC;   f.VNaH = VNaH;   f.VPiC = VPiC;   f.V_NO = V_NO;
+        f.V_IMAC = V_IMAC;   f.VNaH = VNaH;   f.VPiC = VPiC;   f.V_NO = V_NO, f.VNam = VNam;
 
         f.VCS = VCS;   f.VACO = VACO;   f.VIDH = VIDH;   f.VIDH_NADP = VIDH_NADP;
         f.VKGDH = VKGDH;   f.VSL = VSL;   f.VO2_SDH = VO2_SDH;

@@ -75,6 +75,7 @@ public:
   void computeIci(void);
   void computeIcnsr(void);
   void compute_J_ATP_D(void); //ATP diffusion function 
+  void compute_J_H2O2_D(void) ; //ROS diffusion function 
 
   double *Ici, *Icnsr;
 #ifdef ___NO_CS_BUFFER
@@ -196,13 +197,18 @@ public:
   double avg_Jflux_cp, avg_NCXflux_ci; 
   double jnak_ATP = 0.0 ;
   int n_tubule = 0 ;  
-  double avg_ca_mito_type[3], avg_psi_mito_type[3], avg_cp_type[3], avg_Juni_type[3]; //test to write by CRU type
+  double avg_ca_mito_type[3], avg_psi_mito_type[3], avg_cp_type[3], avg_Juni_type[3], avg_pH_type[3]; //test to write by CRU type
+  double avg_NADH_type[3], avg_VANT_type[3], avg_ADPc_type[3], avg_SO2m_type[3], avg_H2O2m_type[3] ;
+  double avg_GSHm_type[3], avg_GSSGm_type[3], avg_VNO_type[3], avg_VIDH_type[3] ; 
   int    n_mito_type[3];
   double V_mito;
   double trace_ca_mito0, trace_psi_mito0, trace_cp0, trace_Juni0, trace_jncx0;
   double trace_mitoJfluxCp0, trace_mitoNCXfluxCi0;
-  double avg_ATP_serca,  avg_ATP_pmca, avg_ATP_nak, avg_ATP_basal ; 
-  double trace_cai0, trace_atp0, trace_adp0 ; 
+  double avg_ATP_serca,  avg_ATP_pmca, avg_ATP_nak ; 
+  double avg_pH_mito, avg_Dp, avg_NADH, avg_NADPH;
+  double avg_Pi_mito, avg_GSH_mito, avg_VANT, avg_VGSS;
+  double min_psi_mito, min_VGSS, min_CIT, min_VNADP;
+  double trace_cai0, trace_atp0, trace_adp0, trace_VIDH0, trace_VKGDH0 ; 
   double trace_prod0, trace_consum0, trace_diff0;
   static const double vjsr;
   double vnsr;
@@ -243,8 +249,9 @@ public:
   double *ca_mito, *psi_mito, *Pi_mito, *H_mito, *ADP_mito, *NADH_mito, *ISO, *AKG, *ACOA, *SUCC, *SCOA, *FUM, *MAL, *OAA ; //pointers for mito ca and metabolic
   double *NADPH_mito, *SO2_mito, *H2O2_mito, *GSH_mito, *TRXSH2_mito, *GSSG_mito, *PSSG_mito ; //pointers for mito redox
   double *mito_Jflux_cp, *mito_NCXflux_ci ;
+  Mito::MitoFluxes *mito_f ; // pointers for diagnostic array 
   //Cyto SV arrays 
-  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate, *SO2_cyto, *H2O2_cyto, *GSH_cyto, *TRXSH2_cyto, *PSSG_cyto; //Cyto metabolic/redox pointers
+  double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate, *SO2_cyto, *H2O2_cyto, *J_H2O2_D, *GSH_cyto, *TRXSH2_cyto, *PSSG_cyto; //Cyto metabolic/redox pointers
   bool *ATP_impair ; 
 #ifdef ___DETERMINISTIC
   double *c1, *c2, *i1ca, *i1ba, *i2ca, *i2ba, *fryr1, *fryr2, *fryr3;
