@@ -14,7 +14,7 @@ using namespace std;
 // #define CAV3_ICaL
 // #define RAND_SEED
 // #define OUT_CJ
-#define MCU_split 
+//#define MCU_split 
 
 int main(int argc, char *argv[])
 {
@@ -180,12 +180,15 @@ int main(int argc, char *argv[])
 	for (int k = 0; k < 3; ++k) mito_type << "\tNADH_"  << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tVANT_"  << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tADPc_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tATPm_" << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tSO2m_"  << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tH2O2m_" << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tGSHm_"  << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tGSSGm_" << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tVNO_"   << k;
 	for (int k = 0; k < 3; ++k) mito_type << "\tVIDH_"  << k;
+	for (int k = 0; k < 3; ++k) mito_type << "\tVKGDH_" << k ; 
+	for (int k = 0; k < 3; ++k) mito_type << "\tVMDH_" << k ; 
 	mito_type << "\n";
 	mito_type.precision(10);
 	std::ofstream atp_linescan("atp_linescan.txt");
@@ -212,6 +215,7 @@ int main(int argc, char *argv[])
 	std::cout << "type 1 (near-boundary): " << count_type1 << std::endl;
 	std::cout << "type 2 (boundary): " << count_type2 << std::endl;
 	std::cout << "total: " << (count_type0 + count_type1 + count_type2) << std::endl;
+	std::cout << "MCU Alpha : " << sc.MCU_alpha ;
 
 	// Visual for CRUs attached to mito vs whole grid
 	int *producer_highlight = new int[sc.n];
@@ -239,7 +243,7 @@ int main(int argc, char *argv[])
 	// mito_map.txt gives, for each mito index, its grid position and producer CRU type.
 	const double snap_window_ms = 2000.0;
 	std::ofstream mito_map("mito_map.txt");
-	mito_map << "id_mito\tmx\tmy\tmz\tprod_id\tCRU_type\n";
+	mito_map << "id_mito\tmx\tmy\tmz\tprod_id\tCRU_type\tcleft_frac\n";
 	for (int id_mito = 0; id_mito < sc.n_mito; ++id_mito)
 	{
 		int mx = id_mito % sc.nx_mito;
@@ -247,12 +251,17 @@ int main(int argc, char *argv[])
 		int mz = id_mito / (sc.nx_mito * sc.ny_mito);
 		int pid = sc.CRU_producer_status[id_mito];
 		mito_map << id_mito << "\t" << mx << "\t" << my << "\t" << mz << "\t" << pid
-				 << "\t" << sc.CRU_type[pid] << "\n";
+				 << "\t" << sc.CRU_type[pid] << "\t" << sc.mcu_cleft_frac[id_mito] << "\n";
 	}
 	mito_map.close();
 	std::ofstream mito_ca_grid("mito_ca_grid.txt");     // row: t, ca_mito[0..n_mito-1]   (uM)
 	std::ofstream mito_psi_grid("mito_psi_grid.txt");   // row: t, psi_mito[0..n_mito-1]  (mV)
 	std::ofstream mito_cp_grid("mito_cp_grid.txt");     // row: t, cp[producer of each mito] (uM)
+	std::ofstream mito_nadh_grid("mito_nadh_grid.txt");
+	std::ofstream mito_so2m_grid("mito_so2m_grid.txt");
+	std::ofstream mito_adpm_grid("mito_adpm_grid.txt");
+	std::ofstream mito_gshm_grid("mito_gshm_grid.txt");
+	std::ofstream mito_gssgm_grid("mito_gssgm_grid.txt");
 
 	delete[] producer_highlight;
 
@@ -367,14 +376,21 @@ int main(int argc, char *argv[])
 			// [added] spatial snapshots, last snap_window_ms only
 			if (t >= Tn * dt - snap_window_ms)
 			{
-				mito_ca_grid << t;  mito_psi_grid << t;  mito_cp_grid << t;
+				mito_ca_grid << t;  mito_psi_grid << t;  mito_cp_grid << t; mito_nadh_grid << t ; mito_so2m_grid << t; 
+				mito_adpm_grid << t ; mito_gshm_grid << t; mito_gssgm_grid << t ;
 				for (int id_mito = 0; id_mito < sc.n_mito; ++id_mito)
 				{
 					mito_ca_grid  << "\t" << sc.ca_mito[id_mito];
 					mito_psi_grid << "\t" << sc.psi_mito[id_mito];
 					mito_cp_grid  << "\t" << sc.cp[sc.CRU_producer_status[id_mito]];
+					mito_nadh_grid << "\t" <<sc.NADH_mito[id_mito] ; 
+					mito_so2m_grid << "\t" <<sc.SO2_mito[id_mito] ; 
+					mito_adpm_grid << "\t" <<sc.ADP_mito[id_mito] ; 
+					mito_gshm_grid << "\t" <<sc.GSH_mito[id_mito] ; 
+					mito_gssgm_grid << "\t" <<sc.GSSG_mito[id_mito] ; 
 				}
-				mito_ca_grid << "\n";  mito_psi_grid << "\n";  mito_cp_grid << "\n";
+				mito_ca_grid << "\n";  mito_psi_grid << "\n";  mito_cp_grid << "\n"; mito_nadh_grid << "\n" ;
+				mito_so2m_grid << "\n" ; mito_adpm_grid << "\n" ; mito_gshm_grid << "\n" ; mito_gssgm_grid << "\n" ;
 			}
 			//cout << t << "\t" << sc.ci[0] << "\t" << sc.cp[0] << endl;
 			// os << t << "\t" << v << "\t" << sc.ica_stan << "\t" << sc.num_open_ICaL << "\t" << Cell.ical12 / 0.025 << "\t" << Cell.ical13 / 0.025 << "\t" ;
@@ -401,17 +417,20 @@ int main(int argc, char *argv[])
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_ca_mito_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_psi_mito_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_cp_type[k];
-				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_Juni_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_Juni_type[k];;
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_pH_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_NADH_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VANT_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_ADPc_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_ATPm_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_SO2m_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_H2O2m_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_GSHm_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_GSSGm_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VNO_type[k];
 				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VIDH_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VKGDH_type[k];
+				for (int k = 0; k < 3; ++k) mito_type << "\t" << sc.avg_VMDH_type[k];
 			mito_type << "\n";
 			mito_type.flush();
 			// for (int id = 0; id < sc.n; ++id)
@@ -570,7 +589,7 @@ int main(int argc, char *argv[])
 		}
 
 		const double N = sc.n_mito;
-		std::ofstream ic_out("ICs/ic_final_300s_V3.csv");
+		std::ofstream ic_out("ICs/ic_final_300s_50splitnew.csv");
 		ic_out.precision(12);
 		ic_out << "# mito_SANC settled state\n";
 		ic_out << "# source: 300 s run, population means over " << sc.n_mito << " mitochondria\n";
@@ -616,6 +635,7 @@ int main(int argc, char *argv[])
 	mito_summary.close();
 	atp_linescan.close();
 	//atp_full.close();
-	mito_ca_grid.close();  mito_psi_grid.close();  mito_cp_grid.close();   // [added]
+	mito_ca_grid.close();  mito_psi_grid.close();  mito_cp_grid.close(); mito_nadh_grid.close() ; 
+	mito_so2m_grid.close(); mito_adpm_grid.close(); mito_gshm_grid.close(); mito_gssgm_grid.close() ; 
 	return 0;
 }

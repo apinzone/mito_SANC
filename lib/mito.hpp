@@ -51,7 +51,7 @@ public:
     double RTzF = (8.315 * 308) / (96.5 * 2); //z for Ca of +2  
     double po_mito = 0.9 ; //MCU open probability 
     int N_mcu = 200; //Number of MCUs per mito 
-    double gMCU_max = 8.1 ;
+    double gMCU_max = 8.1 ;//* 0.1 ;
 
     //Song NCX Parameters 
     double vNCX_max = 0.0035e-3 * 4.0 ; //Song published at 0.0035, scaled along with MCU Km
@@ -64,10 +64,10 @@ public:
     double V_Nai = 7.7 ; // VNaH , K-C original 
 
     // ATP DIFFUSION 
-    double DATP = 0.01; //Value that yield most heterogeneity (~13 uM difference across CRU grid at 24:1 CRU:mito ratio)
+    //double DATP = 0.01; //Value that yield most heterogeneity (~13 uM difference across CRU grid at 24:1 CRU:mito ratio)
     //static cons//Mito formulas
     //scaling factors 
-    //double DATP = 0.25 ; ////diffusion coefficient for ATP (Song)
+    double DATP = 0.25 ; ////diffusion coefficient for ATP (Song)
     double l_L= 1.84 ; //longitudinal (x) length constant, um (Song), delta_x
     double l_T = 0.9 ; //transverse (y,z) length constant, um (Song), delta_y
     //ROS (H2O2) DIFFUSION 
@@ -87,8 +87,8 @@ public:
     double beta_H_mito = 1.0e-5 ; //Mito H+ derivative prefactor 
     
     //Enzmye concentrations 
-    double Rho_REN = 0.158 ; //complex I, Kembro published 0.018  ANTHONY TUNED 12-4-26
-    double Rho_SDH = 0.017 ; //Complex II, Kembro published 0.007
+    double Rho_REN = 0.158 ; //complex I, Kembro published 0.2  ANTHONY TUNED 12-4-26
+    double Rho_SDH = 0.017 ; // * 1.5 ; //Complex II, Kembro published 0.017
     double Rho_F1 = 5.0 ; //ATP synthase , Kembro published 0.02 
     double Vm_ANT = 3.15 ; //Max ANT flux 
     double gh = 2e-6 ; //Proton leak, Kembro published 3e-8 

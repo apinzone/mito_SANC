@@ -207,6 +207,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   vnsr = 0.025 / finemesh3;
   V_mito = vi * (3.3 / 5.0) ;
   mito.V_mito_over_V_cyto = V_mito / vi ;
+  //mito.V_mito_over_V_cyto_redox = V_mito / vi ;
 
   tausT = /*0.2**/xi * 1.42 / (finemesh * finemesh);
   // tausL = xi * 3.4 / (finemesh * finemesh);
@@ -1019,7 +1020,8 @@ void CSubcell::pace(double v, double nai)
   //logging fluxes/outputs per CRU type
   double sCa[3] = {0,0,0}, sPsi[3] = {0,0,0}, sCp[3] = {0,0,0}, sJ[3] = {0,0,0}, spH[3] = {0,0,0} ; 
   double sVNam[3] = {0,0,0}, sNADH[3] = {0,0,0} ;
-  double sVANT_t[3] = {0,0,0}, sADPc_t[3] = {0,0,0} ; 
+  double sVKGDH_t[3]={0,0,0}, sVMDH_t[3]={0,0,0};
+  double sVANT_t[3] = {0,0,0}, sADPc_t[3] = {0,0,0}, sATPm_t[3]={0,0,0} ;
   double sdNADH = 0, sVNO = 0, snetH = 0 ;
   static double acc_cp[3] = {0,0,0}, acc_J[3] = {0,0,0}, acc_NCX[3] = {0,0,0};
   static long   acc_n[3]  = {0,0,0};
@@ -1156,8 +1158,8 @@ void CSubcell::pace(double v, double nai)
       trace_Juni0 = J_uni;
       trace_jncx0 = jNCX_m;
       trace_cai0 = cai_prod;
-      trace_atp0 = ATP_cyto[0];
-      trace_adp0 = ADP_cyto[0];
+      trace_atp0 = ATP_cyto[prod_id];
+      trace_adp0 = ADP_cyto[prod_id];
       trace_VIDH0 = f.VIDH ; 
       trace_VKGDH0 = f.VKGDH ;
       trace_prod0 = ATP_prod_rate[prod_id] ; 
@@ -1256,8 +1258,9 @@ void CSubcell::pace(double v, double nai)
         spH[ty]  += pH_l;               sVNam[ty] += f.VNam;
         acc_cp[ty]  += ca_cleft_prod;   acc_J[ty] += J_uni;
         acc_NCX[ty] += jNCX_m;          acc_n[ty]++;
-        sVANT_t[ty] += f.VANT ;         sADPc_t[ty] += ADP_cyto[prod_id] ; 
+        sVANT_t[ty] += f.VANT ;         sADPc_t[ty] += ADP_cyto[prod_id] ; sATPm_t[ty] += mito.TAN_mito - ADP_mito[id_mito] ; 
         sSO2c_t[ty] += SO2_cyto[prod_id];   sIMAC_t[ty] += f.V_IMAC;
+        sVKGDH_t[ty] += f.VKGDH;  sVMDH_t[ty]  += f.VMDH;
       }
   }
 
@@ -1701,12 +1704,15 @@ void CSubcell::pace(double v, double nai)
     avg_NADH_type[k]  = nTy[k] ? sNADH[k]/nTy[k]   : 0.0;
     avg_VANT_type[k]  = nTy[k] ? sVANT_t[k]/nTy[k] : 0.0;
     avg_ADPc_type[k]  = nTy[k] ? sADPc_t[k]/nTy[k] : 0.0;
+    avg_ATPm_type[k]  = nTy[k] ? sATPm_t[k]/nTy[k] : 0.0 ;
     avg_SO2m_type[k]  = nTy[k] ? sSO2m_t[k]/nTy[k] : 0.0;
     avg_H2O2m_type[k] = nTy[k] ? sH2O2m_t[k]/nTy[k]: 0.0;
     avg_GSHm_type[k]  = nTy[k] ? sGSHm_t[k]/nTy[k] : 0.0;
     avg_GSSGm_type[k] = nTy[k] ? sGSSGm_t[k]/nTy[k]: 0.0;
     avg_VNO_type[k]   = nTy[k] ? sVNO_t[k]/nTy[k]  : 0.0;
     avg_VIDH_type[k]  = nTy[k] ? sVIDH_t[k]/nTy[k] : 0.0 ;
+    avg_VKGDH_type[k] = nTy[k] ? sVKGDH_t[k]/nTy[k] : 0.0 ;
+    avg_VMDH_type[k] = nTy[k] ? sVMDH_t[k]/nTy[k] : 0.0 ;
   } 
 
 
@@ -1753,9 +1759,10 @@ void CSubcell::pace(double v, double nai)
               nTy[1] ? sNADH[1]/nTy[1] : 0.0,
               nTy[2] ? sNADH[2]/nTy[2] : 0.0) ;
 
-      printf("          demTy : VANT %.4e %.4e %.4e | ADPc %7.1f %7.1f %7.1f\n",
+      printf("          demTy : VANT %.4e %.4e %.4e | ADPc %7.1f %7.1f %7.1f | ATPm %7.4f %7.4f %7.4f\n",
              nTy[0] ? sVANT_t[0]/nTy[0] : 0.0, nTy[1] ? sVANT_t[1]/nTy[1] : 0.0, nTy[2] ? sVANT_t[2]/nTy[2] : 0.0,
-             nTy[0] ? sADPc_t[0]/nTy[0] : 0.0, nTy[1] ? sADPc_t[1]/nTy[1] : 0.0, nTy[2] ? sADPc_t[2]/nTy[2] : 0.0) ;
+             nTy[0] ? sADPc_t[0]/nTy[0] : 0.0, nTy[1] ? sADPc_t[1]/nTy[1] : 0.0, nTy[2] ? sADPc_t[2]/nTy[2] : 0.0,
+             nTy[0] ? sATPm_t[0]/nTy[0] : 0.0, nTy[1] ? sATPm_t[1]/nTy[1] : 0.0, nTy[2] ? sATPm_t[2]/nTy[2] : 0.0) ;
 
       printf("          byROS : SO2c %9.3e %9.3e %9.3e | IMAC %9.3e %9.3e %9.3e\n",
              nTy[0] ? sSO2c_t[0]/nTy[0] : 0.0, nTy[1] ? sSO2c_t[1]/nTy[1] : 0.0, nTy[2] ? sSO2c_t[2]/nTy[2] : 0.0,
@@ -1774,11 +1781,13 @@ void CSubcell::pace(double v, double nai)
         nTy[0]?sGPXm_t[0]/nTy[0]:0.0,  nTy[1]?sGPXm_t[1]/nTy[1]:0.0,  nTy[2]?sGPXm_t[2]/nTy[2]:0.0,
         nTy[0]?strROS_t[0]/nTy[0]:0.0, nTy[1]?strROS_t[1]/nTy[1]:0.0, nTy[2]?strROS_t[2]/nTy[2]:0.0);
 
-      printf("          respTy: VNO %9.3e %9.3e %9.3e | VHu %9.3e %9.3e %9.3e | leak %9.3e %9.3e %9.3e | VIDH %9.3e %9.3e %9.3e\n",
+      printf("          respTy: VNO %9.3e %9.3e %9.3e | VHu %9.3e %9.3e %9.3e | leak %9.3e %9.3e %9.3e | VIDH %9.3e %9.3e %9.3e | VKGDH %9.3e %9.3e %9.3e | VMDH %9.3e %9.3e %9.3e\n",
         nTy[0]?sVNO_t[0]/nTy[0]:0.0,   nTy[1]?sVNO_t[1]/nTy[1]:0.0,   nTy[2]?sVNO_t[2]/nTy[2]:0.0,
         nTy[0]?sVHu_t[0]/nTy[0]:0.0,   nTy[1]?sVHu_t[1]/nTy[1]:0.0,   nTy[2]?sVHu_t[2]/nTy[2]:0.0,
         nTy[0]?sVleak_t[0]/nTy[0]:0.0, nTy[1]?sVleak_t[1]/nTy[1]:0.0, nTy[2]?sVleak_t[2]/nTy[2]:0.0,
-        nTy[0]?sVIDH_t[0]/nTy[0]:0.0,  nTy[1]?sVIDH_t[1]/nTy[1]:0.0,  nTy[2]?sVIDH_t[2]/nTy[2]:0.0);
+        nTy[0]?sVIDH_t[0]/nTy[0]:0.0,  nTy[1]?sVIDH_t[1]/nTy[1]:0.0,  nTy[2]?sVIDH_t[2]/nTy[2]:0.0,
+        nTy[0]?sVKGDH_t[0]/nTy[0]:0.0,  nTy[1]?sVKGDH_t[1]/nTy[1]:0.0, nTy[2]?sVKGDH_t[2]/nTy[2]:0.0,
+        nTy[0]?sVMDH_t[0]/nTy[0]:0.0,  nTy[1]?sVMDH_t[1]/nTy[1]:0.0,  nTy[2]?sVMDH_t[2]/nTy[2]:0.0) ; 
 
       printf("          worst : id %5d  psi %7.2f  ca_m %7.1f  pH %6.3f  VNam %8.3f  type %1d\n",
              mn_psi_id, mn_psi, ca_mn*1e6, pH_mn, vnam_mn, ty_mn);

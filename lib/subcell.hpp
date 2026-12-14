@@ -200,8 +200,9 @@ public:
   double jnak_ATP = 0.0 ;
   int n_tubule = 0 ;  
   double avg_ca_mito_type[3], avg_psi_mito_type[3], avg_cp_type[3], avg_Juni_type[3], avg_pH_type[3]; //test to write by CRU type
-  double avg_NADH_type[3], avg_VANT_type[3], avg_ADPc_type[3], avg_SO2m_type[3], avg_H2O2m_type[3] ;
+  double avg_NADH_type[3], avg_VANT_type[3], avg_ADPc_type[3], avg_ATPm_type[3], avg_SO2m_type[3], avg_H2O2m_type[3] ;
   double avg_GSHm_type[3], avg_GSSGm_type[3], avg_VNO_type[3], avg_VIDH_type[3] ; 
+  double avg_VKGDH_type[3], avg_VMDH_type[3];
   int    n_mito_type[3];
   double V_mito;
   double trace_ca_mito0, trace_psi_mito0, trace_cp0, trace_Juni0, trace_jncx0;
