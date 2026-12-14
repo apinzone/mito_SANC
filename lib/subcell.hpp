@@ -203,6 +203,7 @@ public:
   double avg_NADH_type[3], avg_VANT_type[3], avg_ADPc_type[3], avg_ATPm_type[3], avg_SO2m_type[3], avg_H2O2m_type[3] ;
   double avg_GSHm_type[3], avg_GSSGm_type[3], avg_VNO_type[3], avg_VIDH_type[3] ; 
   double avg_VKGDH_type[3], avg_VMDH_type[3];
+  double avg_ATPc_type[3], avg_VATPase_type[3], avg_Pim_type[3];
   int    n_mito_type[3];
   double V_mito;
   double trace_ca_mito0, trace_psi_mito0, trace_cp0, trace_Juni0, trace_jncx0;

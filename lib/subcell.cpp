@@ -1022,6 +1022,7 @@ void CSubcell::pace(double v, double nai)
   double sVNam[3] = {0,0,0}, sNADH[3] = {0,0,0} ;
   double sVKGDH_t[3]={0,0,0}, sVMDH_t[3]={0,0,0};
   double sVANT_t[3] = {0,0,0}, sADPc_t[3] = {0,0,0}, sATPm_t[3]={0,0,0} ;
+  double sATPc_t[3]={0,0,0}, sVATPase_t[3]={0,0,0}, sPim_t[3]={0,0,0};
   double sdNADH = 0, sVNO = 0, snetH = 0 ;
   static double acc_cp[3] = {0,0,0}, acc_J[3] = {0,0,0}, acc_NCX[3] = {0,0,0};
   static long   acc_n[3]  = {0,0,0};
@@ -1224,6 +1225,7 @@ void CSubcell::pace(double v, double nai)
       sGPXm_t[ty]  += f.VGPXm;              strROS_t[ty] += f.vtrROS;
       sVNO_t[ty]   += f.V_NO;               sVHu_t[ty]   += f.VHu;
       sVleak_t[ty] += f.Vh_leak;            sVIDH_t[ty]  += f.VIDH;
+      sATPc_t[ty] += ATP_cyto[prod_id]; sVATPase_t[ty] += f.V_ATPase; sPim_t[ty] += Pi_mito[id_mito];
 
       //TEST 3d Coupling
       double pH_l    = -log10(H_mito[id_mito]) + 3.0;
@@ -1713,6 +1715,9 @@ void CSubcell::pace(double v, double nai)
     avg_VIDH_type[k]  = nTy[k] ? sVIDH_t[k]/nTy[k] : 0.0 ;
     avg_VKGDH_type[k] = nTy[k] ? sVKGDH_t[k]/nTy[k] : 0.0 ;
     avg_VMDH_type[k] = nTy[k] ? sVMDH_t[k]/nTy[k] : 0.0 ;
+    avg_ATPc_type[k]    = nTy[k] ? sATPc_t[k]/nTy[k]    : 0.0;
+    avg_VATPase_type[k] = nTy[k] ? sVATPase_t[k]/nTy[k] : 0.0;
+    avg_Pim_type[k]     = nTy[k] ? sPim_t[k]/nTy[k]     : 0.0;
   } 
 
 
