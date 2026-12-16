@@ -122,9 +122,11 @@ public:
     double kfMDH = 0.00621  * 20  * TCA_scale;
     double kfAAT = 0.00107  * 20  * TCA_scale;
     //IDH/KGDH/MDH Regulation
-    double KaidADP = 6.2e-1;
-    double KaidCa = 5.0e-4;
-    double KkgCa = 1.5e-4;
+    double KaidADP = 6.2e-1; 
+    //double KaidCa = 5.0e-4; //Kd for isocitrate dehydrogenase - ORIGINAL
+    //double KkgCa = 1.5e-4; //Kd for AKG dehydrogenase - ORIGINAL
+    double KkgCa = 6.0e-4 ; //Tuning
+    double KaidCa = 2.0e-3; //Tuning 
     double kh_1 = 1e-5;
     double kh_2 = 9e-4;
     double kh_1a = 4e-5;
@@ -356,7 +358,6 @@ public:
         f.VH_Ne = VH_Ne;   f.VH_SDH = VH_SDH;   f.VHu = VHu;
         f.Vh_leak = Vh_leak;   f.VANT = VANT;   f.V_ATPase = V_ATPase;
         f.V_IMAC = V_IMAC;   f.VNaH = VNaH;   f.VPiC = VPiC;   f.V_NO = V_NO, f.VNam = VNam;
-
         f.VCS = VCS;   f.VACO = VACO;   f.VIDH = VIDH;   f.VIDH_NADP = VIDH_NADP;
         f.VKGDH = VKGDH;   f.VSL = VSL;   f.VO2_SDH = VO2_SDH;
         f.VFH = VFH;   f.VMDH = VMDH;   f.VAAT = VAAT;
