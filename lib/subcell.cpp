@@ -208,7 +208,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   nCRU_per_mito = nxover_nxmito * nyover_nymito * nzover_nzmito ; 
   V_mito = nCRU_per_mito * vi * (3.3 / 5.0) ;
   mito.V_mito_over_V_cyto = V_mito / vi ;
-  //mito.V_mito_over_V_cyto_redox = V_mito / vi ;
+  mito.V_mito_over_V_cyto_redox = V_mito / vi ;
 
   tausT = /*0.2**/xi * 1.42 / (finemesh * finemesh);
   // tausL = xi * 3.4 / (finemesh * finemesh);
@@ -246,11 +246,13 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
 
   impair_status_map = new int [n] ; 
   mito_Jflux_cp = new double [n] ;
+  mito_Jflux_cs = new double [n] ;
   mito_Jflux_ci = new double [n] ; 
   mito_NCXflux_ci = new double [n] ;
 
   //allocate memory for mito states 
   mcu_cleft_frac = new double[n_mito] ;
+  mcu_subsl_frac = new double[n_mito] ;
   psi_mito = new double[n_mito] ;
   ca_mito  = new double[n_mito] ;
   Pi_mito = new double[n_mito] ;
@@ -297,7 +299,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
 
   //Mito state variable initialization, vector of ICs acquired from ICs directory depending on simulation conditions. 
   //std::map<std::string,double> mito_ic = read_ICs("ICs/ic_km4_nhe10_9p4Hz.csv"); //put path to desired IC file for metabolic and redox here, Original 2D-derived ICs
-  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_300s_first.csv") ; //ICs from initial 3D 300s. run
+  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_300s_updated_volume_respiration_only.csv") ; //ICs from initial 3D 300s. run
   double GSSG_cyto_0 = 0.5 * (mito.Gt
                           - mito_ic.at("GSH_mito")
                           - mito_ic.at("GSH_cyto")
@@ -675,10 +677,11 @@ void CSubcell::delarray(void)
   delete [] ATP_impair ; 
   delete [] CRU_type ;
   delete [] mito_Jflux_cp ;
+  delete [] mito_Jflux_cs ;
   delete [] mito_Jflux_ci ; 
   delete [] mito_NCXflux_ci ;
   delete [] mcu_cleft_frac ; 
-
+  delete [] mcu_subsl_frac ; 
   //diagnostic
   delete [] mito_f ; 
 
@@ -1041,6 +1044,7 @@ void CSubcell::pace(double v, double nai)
   for (int id = 0; id < n; ++ id) {
     ATP_prod_rate[id] = 0;
     mito_Jflux_cp[id] = 0; 
+    mito_Jflux_cs[id] = 0 ;
     mito_Jflux_ci[id] = 0 ;
     mito_NCXflux_ci[id] = 0 ;
   }
@@ -1051,6 +1055,7 @@ void CSubcell::pace(double v, double nai)
     //Extract cleft Ca and cai from 'producer' CRUs 
     int prod_id = CRU_producer_status[id_mito] ;
     double ca_cleft_prod = cp[prod_id] * 1e-3 ; //convert from micromolar (us) to mM (Kc) 
+    double ca_subsl_prod = cs[prod_id] * 1e-3 ; //convert from micromolar (us) to mM (KC) 
     double cai_prod = ci[prod_id] * 1e-3 ; //convert from micromolar (us) to mM (Kc) 
     double mito_psi = psi_mito[id_mito] ;
     double mito_ca = ca_mito[id_mito] ; 
@@ -1087,14 +1092,15 @@ void CSubcell::pace(double v, double nai)
     y.ADP_cyto    = mito.TAN_cyto - ATP_mM;      // mM, bound to ATP
     //Calculate fluxes for MCU and mito NCX
     Mito::MitoFluxes f ; 
-    double MCU_frac = mcu_cleft_frac[id_mito] ; 
-    double J_cleft = MCU_frac * mito.update_MCU(ca_cleft_prod, mito_psi, mito_ca) ; 
-    double J_cyto = (1.0 - MCU_frac) * mito.update_MCU(cai_prod, mito_psi, mito_ca) ; 
-    double J_uni = J_cleft + J_cyto ;
+    double J_cleft = mcu_cleft_frac[id_mito] * mito.update_MCU(ca_cleft_prod, mito_psi, mito_ca) ; 
+    double J_subsl = mcu_subsl_frac[id_mito] * mito.update_MCU(ca_subsl_prod, mito_psi, mito_ca) ; 
+    double J_cyto = (1.0 - mcu_cleft_frac[id_mito] - mcu_subsl_frac[id_mito]) * mito.update_MCU(cai_prod, mito_psi, mito_ca) ; 
+    double J_uni = J_cleft + J_subsl + J_cyto ;
     double jNCX_m = mito.update_NCX_mito(cai_prod, mito_psi, mito_ca) ;
     mito.update_mito_fluxes(y,{ ATP_mM, J_uni,jNCX_m } , f );
     //hand fluxes to compartments and ATP
     mito_Jflux_cp[prod_id] = J_cleft * 1e3 * (V_mito / vp[prod_id]);
+    mito_Jflux_cs[prod_id] = J_subsl * 1e3 * (V_mito / vs) ;
     mito_Jflux_ci[prod_id] = J_cyto  * 1e3 * (V_mito / vi) ;
     mito_NCXflux_ci[prod_id] = jNCX_m * 1e3 * (V_mito / vi) ;
     ATP_prod_rate[prod_id]   = f.VANT * mito.V_mito_over_V_cyto * 1e3 ;
@@ -1567,9 +1573,9 @@ void CSubcell::pace(double v, double nai)
         double Betas = 1 / (1 + CAM + SR + MCa + MMg + SLH);*/
 
 #ifdef ___EGTA
-    double dcs = get_submem_casl_inst_buffering(cs[id]) * (Idps[id] * vp[id] / vs + jnaca - Idsi - ITCs - IEGTAs + Ics[id] - jcabk - jslcap - j_CaT - ICa_sl);
+    double dcs = get_submem_casl_inst_buffering(cs[id]) * (Idps[id] * vp[id] / vs + jnaca - Idsi - ITCs - IEGTAs + Ics[id] - jcabk - jslcap - j_CaT - ICa_sl - mito_Jflux_cs[id]);
 #else
-    double dcs = get_submem_casl_inst_buffering(cs[id]) * (Idps[id] * vp[id] / vs + jnaca - Idsi - ITCs + Ics[id] - jcabk - jslcap - j_CaT - ICa_sl);
+    double dcs = get_submem_casl_inst_buffering(cs[id]) * (Idps[id] * vp[id] / vs + jnaca - Idsi - ITCs + Ics[id] - jcabk - jslcap - j_CaT - ICa_sl - mito_Jflux_cs[id]);
 #endif
 #endif
 
@@ -2205,7 +2211,9 @@ void CSubcell::assign_producer_CRU() {
         CRU_producer_status[id_mito] = producer_id ; 
         ATP_impair[id_mito] = ATP_impair_on && ((mx + my + mz) % 2 == 0);
         impair_status_map[producer_id] = ATP_impair[id_mito] ? 2 : 1 ;
-        mcu_cleft_frac[id_mito] = ( (int)floor((id_mito + 1) * MCU_alpha) > (int)floor(id_mito * MCU_alpha) ) ? 1.0 : 0.0 ; 
+        double u = fmod(id_mito * 0.6180339887, 1.0);   // low-discrepancy, deterministic
+        mcu_cleft_frac[id_mito] = (u < MCU_alpha) ? 1.0 : 0.0;
+        mcu_subsl_frac[id_mito] = (u >= MCU_alpha && u < MCU_alpha + MCU_beta) ? 1.0 : 0.0;
         }
     }
 }

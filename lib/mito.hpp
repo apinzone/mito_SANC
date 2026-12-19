@@ -45,7 +45,7 @@ public:
     double EtGRm = 0.0009 * 3.26 ; //2.75 ; // scaled up to offset glutathione collapse at SANC pacing frequency (~9.4 Hz)
     double Pi_cyto = 6.0 ; // Also scaled up to offset NADH collapse with cleft input at SANC rate
     double RT_F = 26.70818; //
-    //Mito Ca Handling swapped from Cortassa 2006 to Williams et al. (2011) - MCU only , implemented in Song et al. (2019), Km and VNX adjusted * 4 
+    //MCU formulation swapped from Cortassa 2006 to Williams et al. (2011) - MCU only , implemented in Song et al. (2019), Km and VNX adjusted * 4 
     double Km_uni = 19.0 / 4 ; // Song/Williams published 19 mM, affinity increased since their cleft Ca was much larger than ours 
     double ca_mito_buffer = 0.01 ; //Song original 
     double RTzF = (8.315 * 308) / (96.5 * 2); //z for Ca of +2  
