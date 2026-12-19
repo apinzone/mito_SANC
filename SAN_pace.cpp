@@ -601,7 +601,7 @@ int main(int argc, char *argv[])
 		}
 
 		const double N = sc.n_mito;
-		std::ofstream ic_out("ICs/ic_final_300s_updated_volume_respiration_and_redox.csv");
+		std::ofstream ic_out("ICs/ic_final_flux_split");
 		ic_out.precision(12);
 		ic_out << "# mito_SANC settled state\n";
 		ic_out << "# source: 300 s run, population means over " << sc.n_mito << " mitochondria\n";

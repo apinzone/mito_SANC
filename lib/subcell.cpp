@@ -299,7 +299,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
 
   //Mito state variable initialization, vector of ICs acquired from ICs directory depending on simulation conditions. 
   //std::map<std::string,double> mito_ic = read_ICs("ICs/ic_km4_nhe10_9p4Hz.csv"); //put path to desired IC file for metabolic and redox here, Original 2D-derived ICs
-  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_300s_updated_volume_respiration_only.csv") ; //ICs from initial 3D 300s. run
+  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_300s_updated_volume_respiration_and_redox.csv") ; //ICs from initial 3D 300s. run
   double GSSG_cyto_0 = 0.5 * (mito.Gt
                           - mito_ic.at("GSH_mito")
                           - mito_ic.at("GSH_cyto")
