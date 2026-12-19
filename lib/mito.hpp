@@ -138,8 +138,10 @@ public:
     double kmoff = 3.99e-2;
     //Redox Shunt and Enzymes 
     double shunt = 0.008;
-    double EtCuZnSOD = 2.4e-4;
-    double EtMnSOD = 3e-4;
+    //double EtCuZnSOD = 2.4e-4; // Original
+    double EtMnSOD = 3e-4; //Original
+    double EtCuZnSOD = 2.4e-3 ; //Tuned 
+    //double EtMnSOD = 3e-3; //Tuned
     double Etxrm = 0.00035;
     double Etxr = 0.00035;
     double EoTxPXm = 0.003;

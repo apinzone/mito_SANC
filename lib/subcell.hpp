@@ -168,29 +168,23 @@ public:
   int nn;//the number of fine mesh
   //Mito assignment grid 
   int n_mito; 
-  int nx_mito;
-  int ny_mito;
-  int nz_mito;
-  int nxover_nxmito ;
-  int nyover_nymito ;
-  int nzover_nzmito ; 
-  int nCRU_per_mito ;
+  int nx_mito; //ratio set in pace / main
+  int ny_mito; //ratio set in pace / main
+  int nz_mito; //ratio set in pace / main
+  int nxover_nxmito ; //ratio set in pace / main
+  int nyover_nymito ; //ratio set in pace / main
+  int nzover_nzmito ; //ratio set in pace / main
+  int nCRU_per_mito ; //depends on CRU:Mito 
   double MCU_alpha = 1.0 ; //Proportion of prod. CRUs with MCU facing cleft (Default 100 %) 
   double MCU_beta = 0.0 ; // facing sub SL
-  double MCU_gamma ; // facing cyto
-  //1 mito test
-  //int nxover_nxmito = 1, nyover_nymito = 2, nzover_nzmito = 2; //Original 4:1 (CRU : Mito)
-  //int nxover_nxmito = 3, nyover_nymito = 2, nzover_nzmito = 1; //6:1
-  //int nxover_nxmito = 2, nyover_nymito = 2, nzover_nzmito = 2; //8:1
-  //int nxover_nxmito = 3, nyover_nymito = 2, nzover_nzmito = 2; //12:1
-  //int nxover_nxmito = 1, nyover_nymito = 4, nzover_nzmito = 4; //16:1
-  //int nxover_nxmito = 6, nyover_nymito = 2, nzover_nzmito = 2; //24:1
+  double MCU_gamma = 0.0 ; // facing cyto
 
   //for test
   double avg_ATP;
   double avg_ADP;
   bool ATP_clamp_on;
   bool ATP_dependence_on = false; //Toggle switch for ATP Dependence of SERCA
+  bool ROS_dependence_on = false ; //Toggle switch for ROS dependence of RyR and SERCA
   double ATP_clamp;
   bool ATP_impair_on ; //Toggle switch for ATP impair status 
   double ATP_impair_scale; //Clamp boolean statement below since each prod CRU will have a value 
