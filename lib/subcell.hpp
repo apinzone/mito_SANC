@@ -174,6 +174,7 @@ public:
   int nxover_nxmito ;
   int nyover_nymito ;
   int nzover_nzmito ; 
+  int nCRU_per_mito ;
   double MCU_alpha = 1.0 ; //Proportion of prod. CRUs with MCU facing cleft (Default 100 %) 
   double MCU_beta ; 
   //1 mito test

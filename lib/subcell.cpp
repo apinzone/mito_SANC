@@ -205,7 +205,8 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   vi =  1.5 * 0.5 / finemesh3;
   vs = 0.025 / finemesh3;
   vnsr = 0.025 / finemesh3;
-  V_mito = vi * (3.3 / 5.0) ;
+  nCRU_per_mito = nxover_nxmito * nyover_nymito * nzover_nzmito ; 
+  V_mito = nCRU_per_mito * vi * (3.3 / 5.0) ;
   mito.V_mito_over_V_cyto = V_mito / vi ;
   //mito.V_mito_over_V_cyto_redox = V_mito / vi ;
 

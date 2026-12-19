@@ -123,10 +123,10 @@ public:
     double kfAAT = 0.00107  * 20  * TCA_scale;
     //IDH/KGDH/MDH Regulation
     double KaidADP = 6.2e-1; 
-    //double KaidCa = 5.0e-4; //Kd for isocitrate dehydrogenase - ORIGINAL
-    //double KkgCa = 1.5e-4; //Kd for AKG dehydrogenase - ORIGINAL
-    double KkgCa = 6.0e-4 ; //Tuning
-    double KaidCa = 2.0e-3; //Tuning 
+    double KaidCa = 5.0e-4; //Kd for isocitrate dehydrogenase - ORIGINAL
+    double KkgCa = 1.5e-4; //Kd for AKG dehydrogenase - ORIGINAL
+    //double KkgCa = 6.0e-4 ; //Tuning
+    //double KaidCa = 2.0e-3; //Tuning 
     double kh_1 = 1e-5;
     double kh_2 = 9e-4;
     double kh_1a = 4e-5;
