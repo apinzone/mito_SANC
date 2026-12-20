@@ -577,7 +577,7 @@ int main(int argc, char *argv[])
 		double sCa=0, sADPm=0, sPsi=0, sNADH=0, sH=0, sPi=0;
 		double sISO=0, sAKG=0, sSCOA=0, sSUCC=0, sFUM=0, sMAL=0, sOAA=0;
 		double sNADPH=0, sSO2m=0, sH2O2m=0, sGSHm=0, sGSSGm=0, sTRXm=0, sPSSGm=0;
-		double sADPc=0, sSO2c=0, sH2O2c=0, sGSHc=0, sTRXc=0, sPSSGc=0;
+		double sADPc=0, sSO2c=0, sH2O2c=0, sGSHc=0, sTRXc=0, sPSSGc=0, sGSSGc = 0;
 
 		for (int i = 0; i < sc.n_mito; ++i) {
 			int pid = sc.CRU_producer_status[i];
@@ -590,7 +590,7 @@ int main(int argc, char *argv[])
 			sOAA  += sc.OAA[i];         sNADPH += sc.NADPH_mito[i];
 			sSO2m += sc.SO2_mito[i];    sH2O2m += sc.H2O2_mito[i];
 			sGSHm += sc.GSH_mito[i];    sGSSGm += sc.GSSG_mito[i];
-			sTRXm += sc.TRXSH2_mito[i]; sPSSGm += sc.PSSG_mito[i];
+			sTRXm += sc.TRXSH2_mito[i]; sPSSGm += sc.PSSG_mito[i]; 
 			// cytosolic states live on producer CRUs only
 			sADPc  += sc.ADP_cyto[pid] * 1e-3;   // uM array -> mM for the IC file
 			sSO2c  += sc.SO2_cyto[pid];
@@ -598,6 +598,7 @@ int main(int argc, char *argv[])
 			sGSHc  += sc.GSH_cyto[pid];
 			sTRXc  += sc.TRXSH2_cyto[pid];
 			sPSSGc += sc.PSSG_cyto[pid];
+			sGSSGc += sc.GSSG_cyto[pid] ; 
 		}
 
 		const double N = sc.n_mito;
@@ -641,6 +642,7 @@ int main(int argc, char *argv[])
 		ic_out << "GSH_cyto,"    << sGSHc/N   << "\n";
 		ic_out << "TRXSH2_cyto," << sTRXc/N   << "\n";
 		ic_out << "PSSG_cyto,"   << sPSSGc/N  << "\n";
+		ic_out << "GSSG_cyto,"   << sGSSGc/N << "\n" ;
 		ic_out.close();
 	}
 

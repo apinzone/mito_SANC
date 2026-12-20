@@ -573,9 +573,9 @@ static std::map<std::string, double> read_ICs(const char* path) {
     if (c == std::string::npos) continue ; 
     mito_ic[line.substr(0, c)] = strtod(line.substr(c + 1).c_str(), NULL) ;
   }
-  if (mito_ic.size() != 26) {
+  if (mito_ic.size() != 27) {
     std::cerr << "IC file " << path << ": got " << mito_ic.size() 
-              << " states, expected 26" << std::endl ; 
+              << " states, expected 27" << std::endl ; 
     std::exit(1) ; 
   }
   std::cout << "loaded " << mito_ic.size() << " ICs from " << path << std::endl ;

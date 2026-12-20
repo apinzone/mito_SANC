@@ -300,12 +300,6 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   //Mito state variable initialization, vector of ICs acquired from ICs directory depending on simulation conditions. 
   //std::map<std::string,double> mito_ic = read_ICs("ICs/ic_km4_nhe10_9p4Hz.csv"); //put path to desired IC file for metabolic and redox here, Original 2D-derived ICs
   std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_300s_updated_volume_respiration_and_redox.csv") ; //ICs from initial 3D 300s. run
-  double GSSG_cyto_0 = 0.5 * (mito.Gt
-                          - mito_ic.at("GSH_mito")
-                          - mito_ic.at("GSH_cyto")
-                          - 2.0 * mito_ic.at("GSSG_mito")
-                          - mito_ic.at("PSSG_mito")
-                          - mito_ic.at("PSSG_cyto"));
   for (int id = 0; id < n_mito; ++id)
 
   {
@@ -340,7 +334,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
     SO2_cyto[i] = mito_ic.at("SO2_cyto") ; //mM
     H2O2_cyto[i] = mito_ic.at("H2O2_cyto") ; //mM
     GSH_cyto[i] = mito_ic.at("GSH_cyto") ; //mM
-    GSSG_cyto[i] =  GSSG_cyto_0 ;  //mM
+    GSSG_cyto[i] =  mito_ic.at("GSSG_cyto") ;  //mM
     TRXSH2_cyto[i] = mito_ic.at("TRXSH2_cyto") ; //mM
     PSSG_cyto[i] = mito_ic.at("PSSG_cyto") ; //mM
   }
