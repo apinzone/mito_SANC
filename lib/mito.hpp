@@ -30,11 +30,12 @@ public:
         double GSH_mito  ; //19 Mito glutathione
         double GSH_cyto ; //20 Cyto glutathione
         double GSSG_mito ; //21 Mito oxidized glutathione/glutathione disulfide 
-        double TRXSH2_mito ; //22 Mito Thioredoxin 
-        double TRXSH2_cyto ; //23 Cyto Thioredoxin 
-        double PSSG_mito ; //24 Mito S-glutathionylated protein
-        double PSSG_cyto ; //25 Cyto S-glutathionylated protein
-        double ADP_cyto ; //26 Dynamic cyto ADP
+        double GSSG_cyto ; //22 Cyto oxidized glutathione/glutathione disulfide 
+        double TRXSH2_mito ; //23 Mito Thioredoxin 
+        double TRXSH2_cyto ; //24 Cyto Thioredoxin 
+        double PSSG_mito ; //25 Mito S-glutathionylated protein
+        double PSSG_cyto ; //26 Cyto S-glutathionylated protein
+        double ADP_cyto ; //27 Dynamic cyto ADP
         //Mito ATP is algebraically bound to ADP as Cm - ADP_mito in K_C Model 
     };
     static MitoSVs read_settled_state(const char* path) ; //static load in from IC file
@@ -329,11 +330,11 @@ public:
         double VGPXm = EtGPXm * y.H2O2_mito * y.GSH_mito / (5.0e-3 * y.GSH_mito +7.5e-1 * y.H2O2_mito) ; 
         double VGPX = EtGPX * y.H2O2_cyto * y.GSH_cyto / (5.0e-3 * y.GSH_cyto +7.5e-1 * y.H2O2_cyto) ; 
         double VGRm = kGR * EtGRm / (1 + 6.0e-2 / y.GSSG_mito + 1.5e-2 / y.NADPH_mito + 6.0e-2 / y.GSSG_mito * 1.5e-2 / y.NADPH_mito) ; 
-        double VGSS = 5.0e-1 * (Gt - y.GSH_mito - y.GSH_cyto - 2 *y.GSSG_mito - y.PSSG_mito - y.PSSG_cyto) ; 
-        double VGR = kGR * EtGR / (1 + 6.0e-2 / VGSS + 1.5e-2 / NADPHc + 6.0e-2 / VGSS * 1.5e-2 / NADPHc) ; 
+        //double VGSS = 5.0e-1 * (Gt - y.GSH_mito - y.GSH_cyto - 2 *y.GSSG_mito - y.PSSG_mito - y.PSSG_cyto) ; DEPRECATED Cyto GSSG made an SV - Anthony 12-19-26, 10:33 PM
+        double VGR = kGR * EtGR / (1 + 6.0e-2 / y.GSSG_cyto + 1.5e-2 / NADPHc + 6.0e-2 / y.GSSG_cyto * 1.5e-2 / NADPHc) ; //VGSS replaced with y.GSSG_cyto
         //Glutaredoxin System (Grx)
         double VGRXm = kgrxm * KeqGRX * pow(y.GSH_mito,2) * GrxT * y.PSSG_mito / ( (y.GSSG_mito + KeqGRX * pow(y.GSH_mito,2)) * (KeqGRX * pow(y.GSH_mito,2) * GrxT / (y.GSSG_mito + KeqGRX * pow(y.GSH_mito,2)) + KmGrx) * (y.PSSG_mito + KmPSSG) );
-        double VGRX = kgrx * KeqGRX * pow(y.GSH_cyto,2) * GrxT * y.PSSG_cyto / ( (VGSS + KeqGRX * pow(y.GSH_cyto,2)) * (KeqGRX * pow(y.GSH_cyto,2) * GrxT / (VGSS + KeqGRX * pow(y.GSH_cyto,2)) + KmGrx) * (y.PSSG_cyto + KmPSSG) );
+        double VGRX = kgrx * KeqGRX * pow(y.GSH_cyto,2) * GrxT * y.PSSG_cyto / ( (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) * (KeqGRX * pow(y.GSH_cyto,2) * GrxT / (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) + KmGrx) * (y.PSSG_cyto + KmPSSG) ); //VGSS replaced with y.GSSG_cyto
         double VPSSGm = kcatPSH * EtPSH * (PSSGT - y.PSSG_mito) / (1 + (kmGSH / y.GSH_mito) / (1 + y.H2O2_mito / kactH2O2)) ; 
         double VPSSGi = kcatPSH * EtPSH * (PSSGT - y.PSSG_cyto) / (1 + (kmGSH / y.GSH_cyto) / (1 + y.H2O2_cyto / kactH2O2)) ; 
         //GSH Transport 

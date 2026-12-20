@@ -1120,10 +1120,12 @@ void CSubcell::pace(double v, double nai)
     double GSHmito_dot = f.VGRm - f.VGPXm - f.VGRXm + f.VGST - f.VPSSGm ; 
     double GSHcyto_dot = f.VGR - f.VGPX - f.VGRX - mito.V_mito_over_V_cyto_redox * f.VGST - f.VPSSGi ; 
     double GSSGmito_dot = 0.5 * (f.VGPXm - f.VGRm) + f.VGRXm ; 
+    double GSSGcyto_dot = 0.5 * (f.VGPX - f.VGR) + f.VGRX ;
     double TRXSH2mito_dot = f.VTxRm - f.VTxPXm ;
     double TRXSH2cytodot = f.VTxR - f.VTxPX ;
     double PSSGmito_dot =  f.VPSSGm - f.VGRXm ; 
     double PSSGcyto_dot = f.VPSSGi - f.VGRX ;
+
 
     //Update SVs
     ca_mito[id_mito] += camito_dot * dt ;  
