@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
 	sc.ATP_dependence_on = false ; //Subcell
 	Cell.ATP_dependence_on = false ; // Elecphysio 
 
-	int Tn = 300000.0 / dt;
+	int Tn = 30000.0 / dt;
 	ofstream os("ci.txt");
 	double v = -80; 
 	
@@ -602,7 +602,7 @@ int main(int argc, char *argv[])
 		}
 
 		const double N = sc.n_mito;
-		std::ofstream ic_out("ICs/ic_final_flux_split");
+		std::ofstream ic_out("ICs/post_split_tuning");
 		ic_out.precision(12);
 		ic_out << "# mito_SANC settled state\n";
 		ic_out << "# source: 300 s run, population means over " << sc.n_mito << " mitochondria\n";

@@ -220,6 +220,7 @@ public:
         double VH_Ne, VH_SDH, VHu, Vh_leak, VANT, V_ATPase, V_IMAC, VNaH, VPiC, V_NO, VNam;
         // TCA
         double VCS, VACO, VIDH, VIDH_NADP, VKGDH, VSL, VO2_SDH, VFH, VMDH, VAAT;
+        double VKGa, KG_Dph, KG_Dsub, KG_Dnad, Va, Vb, ID_Dnad, ID_Dca ;
         // Redox
         double VMnSOD, VCuZnSOD, vtrROS, VdifH2O2, Vcat, VTHD;
         double VGPX, VGPXm, VGR, VGRm, VGRX, VGRXm, VGST, VPSSGi, VPSSGm;
@@ -281,13 +282,26 @@ public:
         double VCS = (KCS * 4.0e-1 * acCoA / (1.26e-2 + acCoA)) * y.OAA / (y.OAA + 6.4e-4) ; //
         double VACO = kfACO * (1.3 - y.AKG - y.SCOA - y.SUCC - y.FUM - y.MAL- y.OAA - y.ISO * 1.45045) ; //
 
-        double Va = 1/ ((1 + ADP3 / KaidADP) * (1 + y.ca_mito/ KaidCa)) ; 
-        double Vi = 1 + y.NADH_mito / 1.9e-1 ; 
-        double Vb = 1 + y.H_mito / kh_1 + kh_2 / y.H_mito ; 
-        double VIDH = kfidh * 1.09e-1 / (Vb + 9.23e-1 / NAD_mito * Vi + (pow(1.52 / y.ISO,2)) * Va * (1 + 9.23e-1 / NAD_mito * Vi)) ; 
+        // double Va = 1/ ((1 + ADP3 / KaidADP) * (1 + y.ca_mito/ KaidCa)) ; 
+        // double Vi = 1 + y.NADH_mito / 1.9e-1 ; 
+        // double Vb = 1 + y.H_mito / kh_1 + kh_2 / y.H_mito ; 
+        // double VIDH = kfidh * 1.09e-1 / (Vb + 9.23e-1 / NAD_mito * Vi + (pow(1.52 / y.ISO,2)) * Va * (1 + 9.23e-1 / NAD_mito * Vi)) ; 
+        //Rewrote IDH and KGDH blocks to expose terms in Ca2+ sensitive flux equations. Anthony 12-21-2026 - 11:15AM
+        double Va      = 1 / ((1 + ADP3 / KaidADP) * (1 + y.ca_mito / KaidCa)) ;
+        double Vi      = 1 + y.NADH_mito / 1.9e-1 ;
+        double Vb      = 1 + y.H_mito / kh_1 + kh_2 / y.H_mito ;
+        double ID_Dnad = 9.23e-1 / NAD_mito * Vi ;
+        double ID_Dca  = pow(1.52 / y.ISO, 2) * Va * (1 + ID_Dnad) ;
+        double VIDH    = kfidh * 1.09e-1 / (Vb + ID_Dnad + ID_Dca) ;
 
-        double VKGa = 1 / ((1 + 1.2987e1) * (1 + y.ca_mito / KkgCa)) ; 
-        double VKGDH = kfKG * 5e-1 / (1.0 + y.H_mito / kh_1a + kh_2a / y.H_mito + VKGa * pow(3.0e1 / y.AKG, 1.2) + VKGa * (3.87e1 / NAD_mito)) ; 
+        // double VKGa = 1 / ((1 + 1.2987e1) * (1 + y.ca_mito / KkgCa)) ; 
+        // double VKGDH = kfKG * 5e-1 / (1.0 + y.H_mito / kh_1a + kh_2a / y.H_mito + VKGa * pow(3.0e1 / y.AKG, 1.2) + VKGa * (3.87e1 / NAD_mito)) ; 
+        
+        double VKGa    = 1 / ((1 + 1.2987e1) * (1 + y.ca_mito / KkgCa)) ;
+        double KG_Dph  = 1.0 + y.H_mito / kh_1a + kh_2a / y.H_mito ;
+        double KG_Dsub = VKGa * pow(3.0e1 / y.AKG, 1.2) ;
+        double KG_Dnad = VKGa * (3.87e1 / NAD_mito) ;
+        double VKGDH   = kfKG * 5e-1 / (KG_Dph + KG_Dsub + KG_Dnad) ;
 
         double KSLeq_app = KS_Leq * SUC_poly * polyATP / (polyADP * polyPi) ; 
         double VSL = Kf_SL * (y.SCOA * y.Pi_mito * y.ADP_mito - y.SUCC * (ATP4 + HATP) * 2.0e-2 / KSLeq_app) ; 
@@ -362,6 +376,8 @@ public:
         f.VH_Ne = VH_Ne;   f.VH_SDH = VH_SDH;   f.VHu = VHu;
         f.Vh_leak = Vh_leak;   f.VANT = VANT;   f.V_ATPase = V_ATPase;
         f.V_IMAC = V_IMAC;   f.VNaH = VNaH;   f.VPiC = VPiC;   f.V_NO = V_NO, f.VNam = VNam;
+        f.VKGa = VKGa; f.KG_Dph = KG_Dph ; f.KG_Dsub = KG_Dsub ; f.KG_Dnad = KG_Dnad ; 
+        f.Va = Va ; f.Vb =Vb ; f.ID_Dnad = ID_Dnad ; f.ID_Dca = ID_Dca ;
         f.VCS = VCS;   f.VACO = VACO;   f.VIDH = VIDH;   f.VIDH_NADP = VIDH_NADP;
         f.VKGDH = VKGDH;   f.VSL = VSL;   f.VO2_SDH = VO2_SDH;
         f.VFH = VFH;   f.VMDH = VMDH;   f.VAAT = VAAT;

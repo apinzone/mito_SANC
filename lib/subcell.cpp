@@ -300,7 +300,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
 
   //Mito state variable initialization, vector of ICs acquired from ICs directory depending on simulation conditions. 
   //std::map<std::string,double> mito_ic = read_ICs("ICs/ic_km4_nhe10_9p4Hz.csv"); //put path to desired IC file for metabolic and redox here, Original 2D-derived ICs
-  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_300s_updated_volume_respiration_and_redox.csv") ; //ICs from initial 3D 300s. run
+  std::map<std::string,double> mito_ic = read_ICs("ICs/ic_final_flux_split") ; 
   for (int id = 0; id < n_mito; ++id)
 
   {
@@ -1023,6 +1023,9 @@ void CSubcell::pace(double v, double nai)
   double sVKGDH_t[3]={0,0,0}, sVMDH_t[3]={0,0,0};
   double sVANT_t[3] = {0,0,0}, sADPc_t[3] = {0,0,0}, sATPm_t[3]={0,0,0} ;
   double sATPc_t[3]={0,0,0}, sVATPase_t[3]={0,0,0}, sPim_t[3]={0,0,0};
+  double sKGa_t[3]={0,0,0}, sKGph_t[3]={0,0,0}, sKGsub_t[3]={0,0,0}, sKGnad_t[3]={0,0,0};
+  double sVa_t[3]={0,0,0},  sVb_t[3]={0,0,0},   sIDnad_t[3]={0,0,0}, sIDca_t[3]={0,0,0};
+  double sAKG_t[3]={0,0,0}, sISO_t[3]={0,0,0};
   double sdNADH = 0, sVNO = 0, snetH = 0 ;
   static double acc_cp[3] = {0,0,0}, acc_J[3] = {0,0,0}, acc_NCX[3] = {0,0,0};
   static long   acc_n[3]  = {0,0,0};
@@ -1290,6 +1293,11 @@ void CSubcell::pace(double v, double nai)
         sVANT_t[ty] += f.VANT ;         sADPc_t[ty] += ADP_cyto[prod_id] ; sATPm_t[ty] += mito.TAN_mito - ADP_mito[id_mito] ; 
         sSO2c_t[ty] += SO2_cyto[prod_id];   sIMAC_t[ty] += f.V_IMAC;
         sVKGDH_t[ty] += f.VKGDH;  sVMDH_t[ty]  += f.VMDH;
+        sKGa_t[ty]   += f.VKGa;        sKGph_t[ty]  += f.KG_Dph;
+        sKGsub_t[ty] += f.KG_Dsub;     sKGnad_t[ty] += f.KG_Dnad;
+        sVa_t[ty]    += f.Va;          sVb_t[ty]    += f.Vb;
+        sIDnad_t[ty] += f.ID_Dnad;     sIDca_t[ty]  += f.ID_Dca;
+        sAKG_t[ty]   += AKG[id_mito];  sISO_t[ty]   += ISO[id_mito];
       }
   }
 
@@ -1755,17 +1763,39 @@ void CSubcell::pace(double v, double nai)
 
       double sSERCA_t[3]={0,0,0}, sPMCA_t[3]={0,0,0}, sNAK_t[3]={0,0,0};
       int nCRU_t[3]={0,0,0}, nTub_t[3]={0,0,0};
+      double sSO2c_p = 0, sSO2c_np = 0, sH2O2c_p = 0, sH2O2c_np = 0;
+      double mxSO2c_np = 0, mxH2O2c_np = 0;
+      int nP = 0, nNP = 0;
+      double gsh_c_tot = 0, gsh_m_tot = 0;
       for (int id = 0; id < n; ++id) {
         int t = CRU_type[id];
         sSERCA_t[t] += 0.5 * j_serca[id];
         sPMCA_t[t]  += jpca_array[id] * (vs/vi);
         sNAK_t[t]   += jnak_ATP * (n/(double)n_tubule) * tubule_flag[id];
         nCRU_t[t]++;
+        gsh_c_tot += GSH_cyto[id] + 2.0*GSSG_cyto[id] + PSSG_cyto[id];
+        const int mm = CRU_mito_assignment[id];
+        if (CRU_producer_status[mm] == id) {
+          sSO2c_p  += SO2_cyto[id];
+          sH2O2c_p += H2O2_cyto[id];
+          ++nP;
+        } else {
+          sSO2c_np  += SO2_cyto[id];
+          sH2O2c_np += H2O2_cyto[id];
+          if (SO2_cyto[id]  > mxSO2c_np)  mxSO2c_np  = SO2_cyto[id];
+          if (H2O2_cyto[id] > mxH2O2c_np) mxH2O2c_np = H2O2_cyto[id];
+          ++nNP;
+        }
         if (tubule_flag[id] == 1.0) nTub_t[t]++;
       }
+      for (int i = 0; i < n_mito; ++i)
+        gsh_m_tot += GSH_mito[i] + 2.0*GSSG_mito[i] + PSSG_mito[i];
+      const double gsh_tot = V_mito * gsh_m_tot + vi * gsh_c_tot;
+      static double gsh_tot_0 = 0.0;
+      if (gsh_tot_0 == 0.0) gsh_tot_0 = gsh_tot;
 
       if (pstep % 100000 == 0)
-        printf("\n%9s %7s %7s %6s %7s | %8s %7s | %6s %6s %7s %7s | %7s %6s %5s | %9s %7s\n",
+      printf("\n%9s %7s %7s %6s %7s | %8s %7s | %6s %6s %7s %7s | %7s %6s %5s | %9s %7s\n",
                "t(ms)","psi","psiMIN","pH","Dp","ca_m(nM)","cai(uM)",
                "NADH","NADPH","GSHm","VGSSmin","ATP","ADP","A/D","VANT","demand");
 
@@ -1852,6 +1882,20 @@ void CSubcell::pace(double v, double nai)
              (sAKGx + sSCOA + sSUCC + sFUM + sMAL + sOAA + sISO*1.45045)/n_mito,
              min_CIT) ;
       
+      printf("          kgdhD : VKGa %9.3e %9.3e %9.3e | Dph %6.2f %6.2f %6.2f | Dsub %9.2f %9.2f %9.2f | Dnad %9.2f %9.2f %9.2f | AKG %9.3e %9.3e %9.3e\n",
+        nTy[0]?sKGa_t[0]/nTy[0]:0.0,   nTy[1]?sKGa_t[1]/nTy[1]:0.0,   nTy[2]?sKGa_t[2]/nTy[2]:0.0,
+        nTy[0]?sKGph_t[0]/nTy[0]:0.0,  nTy[1]?sKGph_t[1]/nTy[1]:0.0,  nTy[2]?sKGph_t[2]/nTy[2]:0.0,
+        nTy[0]?sKGsub_t[0]/nTy[0]:0.0, nTy[1]?sKGsub_t[1]/nTy[1]:0.0, nTy[2]?sKGsub_t[2]/nTy[2]:0.0,
+        nTy[0]?sKGnad_t[0]/nTy[0]:0.0, nTy[1]?sKGnad_t[1]/nTy[1]:0.0, nTy[2]?sKGnad_t[2]/nTy[2]:0.0,
+        nTy[0]?sAKG_t[0]/nTy[0]:0.0,   nTy[1]?sAKG_t[1]/nTy[1]:0.0,   nTy[2]?sAKG_t[2]/nTy[2]:0.0);
+
+      printf("          idhD  : Va   %9.3e %9.3e %9.3e | Vb  %6.2f %6.2f %6.2f | Dnad %9.2f %9.2f %9.2f | Dca  %9.2f %9.2f %9.2f | ISO %9.3e %9.3e %9.3e\n",
+        nTy[0]?sVa_t[0]/nTy[0]:0.0,    nTy[1]?sVa_t[1]/nTy[1]:0.0,    nTy[2]?sVa_t[2]/nTy[2]:0.0,
+        nTy[0]?sVb_t[0]/nTy[0]:0.0,    nTy[1]?sVb_t[1]/nTy[1]:0.0,    nTy[2]?sVb_t[2]/nTy[2]:0.0,
+        nTy[0]?sIDnad_t[0]/nTy[0]:0.0, nTy[1]?sIDnad_t[1]/nTy[1]:0.0, nTy[2]?sIDnad_t[2]/nTy[2]:0.0,
+        nTy[0]?sIDca_t[0]/nTy[0]:0.0,  nTy[1]?sIDca_t[1]/nTy[1]:0.0,  nTy[2]?sIDca_t[2]/nTy[2]:0.0,
+        nTy[0]?sISO_t[0]/nTy[0]:0.0,   nTy[1]?sISO_t[1]/nTy[1]:0.0,   nTy[2]?sISO_t[2]/nTy[2]:0.0);
+
       printf("          gsh   : VGRm %9.3e VGPXm %9.3e VGRXm %9.3e VGST %9.3e VPSSGm %9.3e | netGSH %+.3e\n",
              sVGRm/n_mito, sVGPXm/n_mito, sVGRXm/n_mito, sVGST/n_mito, sVPSSGm/n_mito,
              (sVGRm - sVGPXm - sVGRXm + sVGST - sVPSSGm)/n_mito) ;
@@ -1864,6 +1908,16 @@ void CSubcell::pace(double v, double nai)
         nCRU_t[0]?(sSERCA_t[0]+sPMCA_t[0]+sNAK_t[0])/nCRU_t[0]:0.0,
         nCRU_t[1]?(sSERCA_t[1]+sPMCA_t[1]+sNAK_t[1])/nCRU_t[1]:0.0,
         nCRU_t[2]?(sSERCA_t[2]+sPMCA_t[2]+sNAK_t[2])/nCRU_t[2]:0.0);
+      printf("          prodROS: n %4d/%4d | SO2c %9.3e %9.3e (maxNP %9.3e) | H2O2c %9.3e %9.3e | H2O2 p/np %6.3f\n",
+        nP, nNP,
+        nP  ? sSO2c_p/nP   : 0.0,
+        nNP ? sSO2c_np/nNP : 0.0, mxSO2c_np,
+        nP  ? sH2O2c_p/nP  : 0.0,
+        nNP ? sH2O2c_np/nNP: 0.0,
+        (nNP && sH2O2c_np > 0) ? (sH2O2c_p/nP)/(sH2O2c_np/nNP) : 0.0);
+
+      printf("          gshCons: tot %.9e | drift %+.3e (%+.2e %%)\n",
+             gsh_tot, gsh_tot - gsh_tot_0, 100.0*(gsh_tot - gsh_tot_0)/gsh_tot_0);
             
       double sJD = 0; for (int id = 0; id < n; ++id) sJD += J_ATP_D[id];
       printf("          atpD  : sumJ %+.3e | DATP %g l_L %g l_T %g\n",
@@ -1871,7 +1925,7 @@ void CSubcell::pace(double v, double nai)
 
       double sJH = 0; for (int id = 0; id < n; ++id) sJH += J_H2O2_D[id];
       printf("          h2o2D : sumJ %+.3e | DH2O2 %g\n", sJH, mito.DH2O2);
-
+      
       for (int k = 0; k < 3; ++k) { acc_cp[k] = acc_J[k] = acc_NCX[k] = 0.0; acc_n[k] = 0; }
       fflush(stdout);
     }
