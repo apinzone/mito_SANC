@@ -248,7 +248,9 @@ public:
   double *ca_mito, *psi_mito, *Pi_mito, *H_mito, *ADP_mito, *NADH_mito, *ISO, *AKG, *ACOA, *SUCC, *SCOA, *FUM, *MAL, *OAA ; //pointers for mito ca and metabolic
   double *NADPH_mito, *SO2_mito, *H2O2_mito, *GSH_mito, *TRXSH2_mito, *GSSG_mito, *PSSG_mito ; //pointers for mito redox
   double *mito_Jflux_cp, *mito_Jflux_cs, *mito_Jflux_ci, *mito_NCXflux_ci ;
-  Mito::MitoFluxes *mito_f ; // pointers for diagnostic array 
+  // pointers for diagnostic arrays
+  Mito::MitoFluxes *mito_f ; 
+  Mito::MitoFluxes *cyto_f ; 
   //Cyto SV arrays 
   double *ATP_cyto, *ADP_cyto, *J_ATP_D, *ATP_prod_rate, *SO2_cyto, *H2O2_cyto, *J_H2O2_D, *GSH_cyto, *GSSG_cyto, *TRXSH2_cyto, *PSSG_cyto; //Cyto metabolic/redox pointers
   bool *ATP_impair ; 

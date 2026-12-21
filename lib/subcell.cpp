@@ -274,6 +274,7 @@ void CSubcell::init(double initci, double initcj, int LTCC_alpha_in, int LTCC_ga
   TRXSH2_mito = new double[n_mito] ;
   PSSG_mito = new double[n_mito] ;
   mito_f = new Mito::MitoFluxes[n_mito] ; 
+  cyto_f = new Mito::MitoFluxes[n] ; 
 
   //Allocate memory for cyto redox/metabolic states
   ATP_cyto = new double[n] ; 
@@ -678,6 +679,7 @@ void CSubcell::delarray(void)
   delete [] mcu_subsl_frac ; 
   //diagnostic
   delete [] mito_f ; 
+  delete [] cyto_f ; 
 
 #ifdef ___DETERMINISTIC
   delete [] c1;
@@ -1043,7 +1045,7 @@ void CSubcell::pace(double v, double nai)
     mito_NCXflux_ci[id] = 0 ;
   }
 
-  //Mito integration loop 
+  //Mito integration loop, mito fluxes only (VGST reads both GSH_cyto and mito) 
   #pragma omp parallel for schedule(static)
   for (int id_mito = 0; id_mito < n_mito; ++id_mito){
     //Extract cleft Ca and cai from 'producer' CRUs 
@@ -1057,33 +1059,31 @@ void CSubcell::pace(double v, double nai)
     double ATP_mM = ATP_cyto[prod_id] * 1e-3 ; // uM array -> mM for K-C
     //Map SVs 
     Mito::MitoSVs y ; 
-    y.ca_mito     = ca_mito[id_mito];
-    y.ADP_mito    = ADP_mito[id_mito];
-    y.psi_mito    = psi_mito[id_mito];
-    y.NADH_mito   = NADH_mito[id_mito];
-    y.H_mito      = H_mito[id_mito];
-    y.Pi_mito     = Pi_mito[id_mito];
-    y.ISO         = ISO[id_mito];
-    y.AKG         = AKG[id_mito];
-    y.SCOA        = SCOA[id_mito];
-    y.SUCC        = SUCC[id_mito];
-    y.FUM         = FUM[id_mito];
-    y.MAL         = MAL[id_mito];
-    y.OAA         = OAA[id_mito];
-    y.NADPH_mito  = NADPH_mito[id_mito];
-    y.SO2_mito    = SO2_mito[id_mito];
-    y.H2O2_mito   = H2O2_mito[id_mito];
-    y.GSH_mito    = GSH_mito[id_mito];
-    y.GSSG_mito   = GSSG_mito[id_mito];
+    y.ca_mito  = ca_mito[id_mito];
+    y.ADP_mito = ADP_mito[id_mito];
+    y.psi_mito = psi_mito[id_mito];
+    y.NADH_mito = NADH_mito[id_mito];
+    y.H_mito = H_mito[id_mito];
+    y.Pi_mito = Pi_mito[id_mito];
+    y.ISO = ISO[id_mito];
+    y.AKG = AKG[id_mito];
+    y.SCOA = SCOA[id_mito];
+    y.SUCC = SUCC[id_mito];
+    y.FUM = FUM[id_mito];
+    y.MAL = MAL[id_mito];
+    y.OAA = OAA[id_mito];
+    y.NADPH_mito = NADPH_mito[id_mito];
+    y.SO2_mito = SO2_mito[id_mito];
+    y.H2O2_mito = H2O2_mito[id_mito];
+    y.GSH_mito = GSH_mito[id_mito];
+    y.GSSG_mito = GSSG_mito[id_mito];
     y.TRXSH2_mito = TRXSH2_mito[id_mito];
-    y.PSSG_mito   = PSSG_mito[id_mito];
-    // cytosolic states - per-mito for now, at the producer CRU
-    y.SO2_cyto    = SO2_cyto[prod_id];
-    y.H2O2_cyto   = H2O2_cyto[prod_id];
-    y.GSH_cyto    = GSH_cyto[prod_id];
-    y.TRXSH2_cyto = TRXSH2_cyto[prod_id];
-    y.PSSG_cyto   = PSSG_cyto[prod_id];
+    y.PSSG_mito = PSSG_mito[id_mito];
+    // cytosolic states - ADP + Cyto variables needed by redox transfer 
     y.ADP_cyto    = mito.TAN_cyto - ATP_mM;      // mM, bound to ATP
+    y.SO2_cyto    = SO2_cyto[prod_id];   // V_IMAC, vtrROS
+    y.H2O2_cyto   = H2O2_cyto[prod_id];  // VdifH2O2
+    y.GSH_cyto    = GSH_cyto[prod_id];   // VGST
     //Calculate fluxes for MCU and mito NCX
     Mito::MitoFluxes f ; 
     double J_cleft = mcu_cleft_frac[id_mito] * mito.update_MCU(ca_cleft_prod, mito_psi, mito_ca) ; 
@@ -1091,7 +1091,7 @@ void CSubcell::pace(double v, double nai)
     double J_cyto = (1.0 - mcu_cleft_frac[id_mito] - mcu_subsl_frac[id_mito]) * mito.update_MCU(cai_prod, mito_psi, mito_ca) ; 
     double J_uni = J_cleft + J_subsl + J_cyto ;
     double jNCX_m = mito.update_NCX_mito(cai_prod, mito_psi, mito_ca) ;
-    mito.update_mito_fluxes(y,{ ATP_mM, J_uni,jNCX_m } , f );
+    mito.update_mito_fluxes(y, {ATP_mM, J_uni,jNCX_m}, f);
     //hand fluxes to compartments and ATP
     mito_Jflux_cp[prod_id] = J_cleft * 1e3 * (V_mito / vp[prod_id]);
     mito_Jflux_cs[prod_id] = J_subsl * 1e3 * (V_mito / vs) ;
@@ -1114,18 +1114,11 @@ void CSubcell::pace(double v, double nai)
     double OAA_dot = f.VMDH - f.VCS - f.VAAT ; 
     double NADPHmito_dot = f.VIDH_NADP + f.VTHD - f.VGRm - f.VTxRm ;
     double SO2mito_dot = mito.shunt * (f.V_NO + f.VO2_SDH) - f.VMnSOD - f.vtrROS ;
-    double SO2cyto_dot = mito.V_mito_over_V_cyto_redox * f.vtrROS - f.VCuZnSOD ; 
     double H2O2mito_dot = f.VMnSOD - f.VdifH2O2 - f.VGPXm - f.VTxPXm ;
-    double H2O2cyto_dot = f.VCuZnSOD + mito.V_mito_over_V_cyto_redox * f.VdifH2O2 - f.VGPX - f.VTxPX - f.Vcat ; 
     double GSHmito_dot = f.VGRm - f.VGPXm - f.VGRXm + f.VGST - f.VPSSGm ; 
-    double GSHcyto_dot = f.VGR - f.VGPX - f.VGRX - mito.V_mito_over_V_cyto_redox * f.VGST - f.VPSSGi ; 
     double GSSGmito_dot = 0.5 * (f.VGPXm - f.VGRm) + f.VGRXm ; 
-    double GSSGcyto_dot = 0.5 * (f.VGPX - f.VGR) + f.VGRX ;
     double TRXSH2mito_dot = f.VTxRm - f.VTxPXm ;
-    double TRXSH2cytodot = f.VTxR - f.VTxPX ;
     double PSSGmito_dot =  f.VPSSGm - f.VGRXm ; 
-    double PSSGcyto_dot = f.VPSSGi - f.VGRX ;
-
 
     //Update SVs
     ca_mito[id_mito] += camito_dot * dt ;  
@@ -1143,16 +1136,11 @@ void CSubcell::pace(double v, double nai)
     OAA[id_mito] += OAA_dot * dt ;
     NADPH_mito[id_mito] += NADPHmito_dot * dt ;
     SO2_mito[id_mito] += SO2mito_dot * dt ;
-    SO2_cyto[prod_id] += SO2cyto_dot * dt ;
     H2O2_mito[id_mito] += H2O2mito_dot * dt ; 
-    H2O2_cyto[prod_id] += H2O2cyto_dot * dt ; 
     GSH_mito[id_mito] += GSHmito_dot * dt ; 
-    GSH_cyto[prod_id] += GSHcyto_dot * dt ; 
     GSSG_mito[id_mito] += GSSGmito_dot * dt ;
     TRXSH2_mito[id_mito] += TRXSH2mito_dot * dt ;
-    TRXSH2_cyto[prod_id] += TRXSH2cytodot * dt ;
     PSSG_mito[id_mito] += PSSGmito_dot * dt ; 
-    PSSG_cyto[prod_id] += PSSGcyto_dot * dt ; 
 
     //Extract one mito for test
     if (id_mito == 0) {
@@ -1171,7 +1159,43 @@ void CSubcell::pace(double v, double nai)
 
     mito_f[id_mito] = f ; 
   }
-    
+
+  //Cyto Redox integration loop
+  #pragma omp parallel for schedule(static)
+  for (int id = 0; id < n; ++id){
+    //Volume
+    const int m = CRU_mito_assignment[id];
+    const bool is_prod = (CRU_producer_status[m] == id);
+    const double r = is_prod ? mito.V_mito_over_V_cyto_redox : 0.0;
+    //Map SVs 
+    Mito::MitoSVs y {}; 
+    y.SO2_cyto = SO2_cyto[id];
+    y.H2O2_cyto = H2O2_cyto[id];
+    y.GSH_cyto = GSH_cyto[id];
+    y.TRXSH2_cyto = TRXSH2_cyto[id];
+    y.GSSG_cyto = GSSG_cyto[id] ; 
+    y.PSSG_cyto = PSSG_cyto[id];
+    //Compute fluxes 
+    Mito::MitoFluxes f {}; 
+    const Mito::MitoFluxes &fm = mito_f[CRU_mito_assignment[id]];
+    mito.update_cyto_fluxes(y,f);
+    //Solve ODEs 
+    double SO2cyto_dot = r * fm.vtrROS - f.VCuZnSOD ; // r = gated V_mito_over_V_cyto
+    double H2O2cyto_dot = f.VCuZnSOD + r * fm.VdifH2O2 - f.VGPX - f.VTxPX - f.Vcat ; // r = gated V_mito_over_V_cyto
+    double GSHcyto_dot = f.VGR - f.VGPX - f.VGRX - r * fm.VGST - f.VPSSGi ; // r = gated V_mito_over_V_cyto
+    double GSSGcyto_dot = 0.5 * (f.VGPX - f.VGR) + f.VGRX ;
+    double TRXSH2cytodot = f.VTxR - f.VTxPX ;
+    double PSSGcyto_dot = f.VPSSGi - f.VGRX ;
+    //Update SVs
+    SO2_cyto[id] += SO2cyto_dot * dt ;
+    H2O2_cyto[id] += H2O2cyto_dot * dt ; 
+    GSH_cyto[id] += GSHcyto_dot * dt ; 
+    GSSG_cyto[id] += GSSGcyto_dot * dt ; 
+    TRXSH2_cyto[id] += TRXSH2cytodot * dt ;
+    PSSG_cyto[id] += PSSGcyto_dot * dt ; 
+  }
+  
+  //Logging 
   for (int id_mito = 0; id_mito < n_mito; ++id_mito) {
       int prod_id = CRU_producer_status[id_mito] ;
       const Mito::MitoFluxes &f = mito_f[id_mito] ;

@@ -228,7 +228,7 @@ public:
 
     struct MitoInputs { double ATP_cyto; double J_uni; double j_mNCX; };
 
-    //Compute mito fluxes
+    //Compute mito fluxes, initially this function was one umbrella flux function for mito and cyto specific computations, split separately for per-CRU ROS Scavenging, Anthony 12-20-26, 7:12 PM
     void update_mito_fluxes(const MitoSVs& y, const MitoInputs& in, MitoFluxes& f) const {
         double ATP_cyto = TAN_cyto - y.ADP_cyto ; 
         double ATP4_cyto = ATP_cyto / (1.0 + (H_cyto/1000) / Ka_ATP + (Mg_cyto/1000)/KMg_ATP) ; 
@@ -366,15 +366,15 @@ public:
         f.VKGDH = VKGDH;   f.VSL = VSL;   f.VO2_SDH = VO2_SDH;
         f.VFH = VFH;   f.VMDH = VMDH;   f.VAAT = VAAT;
         //Redox
-        f.VMnSOD = VMnSOD;     f.vtrROS = vtrROS; //f.VCuZnSOD = VCuZnSOD; 
-        f.VdifH2O2 = VdifH2O2;  f.VTHD = VTHD; //f.Vcat = Vcat; 
-        f.VGPXm = VGPXm;    f.VGRm = VGRm; //f.VGPX = VGPX; f.VGR = VGR;  
-        f.VPSSGm = VPSSGm; f.VGRXm = VGRXm; f.VGST = VGST; //f.VGRX = VGRX; f.VPSSGi = VPSSGi; 
-        f.VTxRm = VTxRm;    f.VTxPXm = VTxPXm; // f.VTxR = VTxR; f.VTxPX = VTxPX; 
+        f.VMnSOD = VMnSOD;     f.vtrROS = vtrROS; 
+        f.VdifH2O2 = VdifH2O2;  f.VTHD = VTHD; 
+        f.VGPXm = VGPXm;    f.VGRm = VGRm; 
+        f.VPSSGm = VPSSGm; f.VGRXm = VGRXm; f.VGST = VGST; 
+        f.VTxRm = VTxRm;    f.VTxPXm = VTxPXm; 
     }
 
     //Compute cyto fluxes
-    void update_cyto_fluxes(const MitoSVs& y, const MitoInputs& in, MitoFluxes& f) const {
+    void update_cyto_fluxes(const MitoSVs& y, MitoFluxes& f) const {
         //Superoxide to H2o2 cyto
         double VCuZnSOD = 2 * 1.2e3 * 2.5e-4 * (1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) * EtCuZnSOD * y.SO2_cyto / (2.5e-4 * (2 * 1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) + 1.2e3 * 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1) * y.SO2_cyto) ; 
         //Glutathione System
