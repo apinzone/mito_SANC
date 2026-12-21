@@ -228,7 +228,7 @@ public:
 
     struct MitoInputs { double ATP_cyto; double J_uni; double j_mNCX; };
 
-    //Compute All other fluxes 
+    //Compute mito fluxes
     void update_mito_fluxes(const MitoSVs& y, const MitoInputs& in, MitoFluxes& f) const {
         double ATP_cyto = TAN_cyto - y.ADP_cyto ; 
         double ATP4_cyto = ATP_cyto / (1.0 + (H_cyto/1000) / Ka_ATP + (Mg_cyto/1000)/KMg_ATP) ; 
@@ -325,29 +325,29 @@ public:
         //Superoxide to H2O2 mito 
         double VMnSOD = 2 * 1.2e3 * 2.5e-4 * (1.2e3 + 2.4e1 * (1 + y.H2O2_mito / 5.0e-1)) * EtMnSOD * y.SO2_mito / (2.5e-4 * (2 * 1.2e3 + 2.4e1 * (1 + y.H2O2_mito / 5.0e-1)) + 1.2e3 * 2.4e1 * (1 + y.H2O2_mito / 5.0e-1) * y.SO2_mito) ; 
         //Superoxide to H2o2 cyto
-        double VCuZnSOD = 2 * 1.2e3 * 2.5e-4 * (1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) * EtCuZnSOD * y.SO2_cyto / (2.5e-4 * (2 * 1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) + 1.2e3 * 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1) * y.SO2_cyto) ; 
+        //double VCuZnSOD = 2 * 1.2e3 * 2.5e-4 * (1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) * EtCuZnSOD * y.SO2_cyto / (2.5e-4 * (2 * 1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) + 1.2e3 * 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1) * y.SO2_cyto) ; 
         //Glutathione System (Gpx)
         double VGPXm = EtGPXm * y.H2O2_mito * y.GSH_mito / (5.0e-3 * y.GSH_mito +7.5e-1 * y.H2O2_mito) ; 
-        double VGPX = EtGPX * y.H2O2_cyto * y.GSH_cyto / (5.0e-3 * y.GSH_cyto +7.5e-1 * y.H2O2_cyto) ; 
+        //double VGPX = EtGPX * y.H2O2_cyto * y.GSH_cyto / (5.0e-3 * y.GSH_cyto +7.5e-1 * y.H2O2_cyto) ; 
         double VGRm = kGR * EtGRm / (1 + 6.0e-2 / y.GSSG_mito + 1.5e-2 / y.NADPH_mito + 6.0e-2 / y.GSSG_mito * 1.5e-2 / y.NADPH_mito) ; 
         //double VGSS = 5.0e-1 * (Gt - y.GSH_mito - y.GSH_cyto - 2 *y.GSSG_mito - y.PSSG_mito - y.PSSG_cyto) ; DEPRECATED Cyto GSSG made an SV - Anthony 12-19-26, 10:33 PM
-        double VGR = kGR * EtGR / (1 + 6.0e-2 / y.GSSG_cyto + 1.5e-2 / NADPHc + 6.0e-2 / y.GSSG_cyto * 1.5e-2 / NADPHc) ; //VGSS replaced with y.GSSG_cyto
+        //double VGR = kGR * EtGR / (1 + 6.0e-2 / y.GSSG_cyto + 1.5e-2 / NADPHc + 6.0e-2 / y.GSSG_cyto * 1.5e-2 / NADPHc) ; //VGSS replaced with y.GSSG_cyto
         //Glutaredoxin System (Grx)
         double VGRXm = kgrxm * KeqGRX * pow(y.GSH_mito,2) * GrxT * y.PSSG_mito / ( (y.GSSG_mito + KeqGRX * pow(y.GSH_mito,2)) * (KeqGRX * pow(y.GSH_mito,2) * GrxT / (y.GSSG_mito + KeqGRX * pow(y.GSH_mito,2)) + KmGrx) * (y.PSSG_mito + KmPSSG) );
-        double VGRX = kgrx * KeqGRX * pow(y.GSH_cyto,2) * GrxT * y.PSSG_cyto / ( (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) * (KeqGRX * pow(y.GSH_cyto,2) * GrxT / (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) + KmGrx) * (y.PSSG_cyto + KmPSSG) ); //VGSS replaced with y.GSSG_cyto
+        //double VGRX = kgrx * KeqGRX * pow(y.GSH_cyto,2) * GrxT * y.PSSG_cyto / ( (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) * (KeqGRX * pow(y.GSH_cyto,2) * GrxT / (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) + KmGrx) * (y.PSSG_cyto + KmPSSG) ); //VGSS replaced with y.GSSG_cyto
         double VPSSGm = kcatPSH * EtPSH * (PSSGT - y.PSSG_mito) / (1 + (kmGSH / y.GSH_mito) / (1 + y.H2O2_mito / kactH2O2)) ; 
-        double VPSSGi = kcatPSH * EtPSH * (PSSGT - y.PSSG_cyto) / (1 + (kmGSH / y.GSH_cyto) / (1 + y.H2O2_cyto / kactH2O2)) ; 
+        //double VPSSGi = kcatPSH * EtPSH * (PSSGT - y.PSSG_cyto) / (1 + (kmGSH / y.GSH_cyto) / (1 + y.H2O2_cyto / kactH2O2)) ; 
         //GSH Transport 
         double VGST = c_VGST * (y.GSH_cyto - y.GSH_mito) / (y.GSH_cyto + 2.6) ; 
         //Thioredoxin System (Trx) 
         double TrxSSm = TrxTm - y.TRXSH2_mito ; 
-        double TrxSS = TrxT - y.TRXSH2_cyto ; 
+        //double TrxSS = TrxT - y.TRXSH2_cyto ; 
         double VTxPXm = EoTxPXm * y.H2O2_mito * y.TRXSH2_mito / (Phi2Trx *y.TRXSH2_mito + Phi1Trx *y.H2O2_mito) ; 
-        double VTxPX = EoTxPX * y.H2O2_cyto * y.TRXSH2_cyto / (Phi2Trx *y.TRXSH2_cyto + Phi1Trx *y.H2O2_cyto) ; 
+        //double VTxPX = EoTxPX * y.H2O2_cyto * y.TRXSH2_cyto / (Phi2Trx *y.TRXSH2_cyto + Phi1Trx *y.H2O2_cyto) ; 
         double VTxRm = Etxrm * kcXR / (1 + KMTrxSS / TrxSSm + KMnadph / y.NADPH_mito + KMTrxSS/TrxSSm * KMnadph / y.NADPH_mito) ; 
-        double VTxR = Etxr * kcXR / (1 + KMTrxSS / TrxSS + KMnadph / NADPHc + KMTrxSS/TrxSS * KMnadph / NADPHc) ; 
+        //double VTxR = Etxr * kcXR / (1 + KMTrxSS / TrxSS + KMnadph / NADPHc + KMTrxSS/TrxSS * KMnadph / NADPHc) ; 
         //Extra-matrix catalase
-        double Vcat = 2 * kcat_catalase * Etcat * y.H2O2_cyto * exp(-5.0e-2 *y.H2O2_cyto) ; 
+        //double Vcat = 2 * kcat_catalase * Etcat * y.H2O2_cyto * exp(-5.0e-2 *y.H2O2_cyto) ; 
         //ROS Transport 
         double V_IMAC = (IMAC_base + IMAC_max / (1 + IMAC_KSO2 / y.SO2_cyto)) * (IMAC_gbase + IMAC_gmax / (1 + exp(IMAC_kv * (IMAC_v0 + y.psi_mito)))) * y.psi_mito ;
         double vtrROS = -1.0e-1 * (-y.psi_mito - RT_F * log(y.SO2_mito / y.SO2_cyto)) / y.psi_mito * V_IMAC ; 
@@ -355,23 +355,42 @@ public:
         double VdifH2O2 = c_difH2O2 * (y.H2O2_mito - y.H2O2_cyto) ; 
 
         //Outputs
+        //Mito Ca
         f.J_uni = in.J_uni;      // from update_MCU
         f.V_mNCX = in.j_mNCX;     // from update_NCX_mito
-
+        //Energetics
         f.VH_Ne = VH_Ne;   f.VH_SDH = VH_SDH;   f.VHu = VHu;
         f.Vh_leak = Vh_leak;   f.VANT = VANT;   f.V_ATPase = V_ATPase;
         f.V_IMAC = V_IMAC;   f.VNaH = VNaH;   f.VPiC = VPiC;   f.V_NO = V_NO, f.VNam = VNam;
         f.VCS = VCS;   f.VACO = VACO;   f.VIDH = VIDH;   f.VIDH_NADP = VIDH_NADP;
         f.VKGDH = VKGDH;   f.VSL = VSL;   f.VO2_SDH = VO2_SDH;
         f.VFH = VFH;   f.VMDH = VMDH;   f.VAAT = VAAT;
-
-        f.VMnSOD = VMnSOD;   f.VCuZnSOD = VCuZnSOD;   f.vtrROS = vtrROS;
-        f.VdifH2O2 = VdifH2O2;   f.Vcat = Vcat;   f.VTHD = VTHD;
-
-        f.VGPX = VGPX;   f.VGPXm = VGPXm;   f.VGR = VGR;   f.VGRm = VGRm;
-        f.VGRX = VGRX;   f.VGRXm = VGRXm;   f.VGST = VGST;
-        f.VPSSGi = VPSSGi;   f.VPSSGm = VPSSGm;
-
-        f.VTxR = VTxR;   f.VTxRm = VTxRm;   f.VTxPX = VTxPX;   f.VTxPXm = VTxPXm;
+        //Redox
+        f.VMnSOD = VMnSOD;     f.vtrROS = vtrROS; //f.VCuZnSOD = VCuZnSOD; 
+        f.VdifH2O2 = VdifH2O2;  f.VTHD = VTHD; //f.Vcat = Vcat; 
+        f.VGPXm = VGPXm;    f.VGRm = VGRm; //f.VGPX = VGPX; f.VGR = VGR;  
+        f.VPSSGm = VPSSGm; f.VGRXm = VGRXm; f.VGST = VGST; //f.VGRX = VGRX; f.VPSSGi = VPSSGi; 
+        f.VTxRm = VTxRm;    f.VTxPXm = VTxPXm; // f.VTxR = VTxR; f.VTxPX = VTxPX; 
     }
-} ;
+
+    //Compute cyto fluxes
+    void update_cyto_fluxes(const MitoSVs& y, const MitoInputs& in, MitoFluxes& f) const {
+        //Superoxide to H2o2 cyto
+        double VCuZnSOD = 2 * 1.2e3 * 2.5e-4 * (1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) * EtCuZnSOD * y.SO2_cyto / (2.5e-4 * (2 * 1.2e3 + 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1)) + 1.2e3 * 2.4e1 * (1 + y.H2O2_cyto / 5.0e-1) * y.SO2_cyto) ; 
+        //Glutathione System
+        double VGPX = EtGPX * y.H2O2_cyto * y.GSH_cyto / (5.0e-3 * y.GSH_cyto +7.5e-1 * y.H2O2_cyto) ; 
+        double VGR = kGR * EtGR / (1 + 6.0e-2 / y.GSSG_cyto + 1.5e-2 / NADPHc + 6.0e-2 / y.GSSG_cyto * 1.5e-2 / NADPHc) ; //VGSS replaced with y.GSSG_cyto
+        //Glutaredoxin System (Grx)
+        double VGRX = kgrx * KeqGRX * pow(y.GSH_cyto,2) * GrxT * y.PSSG_cyto / ( (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) * (KeqGRX * pow(y.GSH_cyto,2) * GrxT / (y.GSSG_cyto + KeqGRX * pow(y.GSH_cyto,2)) + KmGrx) * (y.PSSG_cyto + KmPSSG) ); //VGSS replaced with y.GSSG_cyto
+        double VPSSGi = kcatPSH * EtPSH * (PSSGT - y.PSSG_cyto) / (1 + (kmGSH / y.GSH_cyto) / (1 + y.H2O2_cyto / kactH2O2)) ; 
+        //Thioredoxin System 
+        double TrxSS = TrxT - y.TRXSH2_cyto ; 
+        double VTxPX = EoTxPX * y.H2O2_cyto * y.TRXSH2_cyto / (Phi2Trx *y.TRXSH2_cyto + Phi1Trx *y.H2O2_cyto) ; 
+        double VTxR = Etxr * kcXR / (1 + KMTrxSS / TrxSS + KMnadph / NADPHc + KMTrxSS/TrxSS * KMnadph / NADPHc) ; 
+        //Extra-matrix catalase
+        double Vcat = 2 * kcat_catalase * Etcat * y.H2O2_cyto * exp(-5.0e-2 *y.H2O2_cyto) ; 
+        //Outputs
+        f.VCuZnSOD = VCuZnSOD ; f.VGPX = VGPX ; f.VGR = VGR ; f.VPSSGi = VPSSGi ; 
+        f.VTxPX = VTxPX ; f.VTxR = VTxR ; f.Vcat = Vcat; f.VGRX = VGRX ; 
+    }
+};
